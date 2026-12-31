@@ -2,7 +2,7 @@
 
 First-person 3D trash-throwing game for the browser. See [docs/concept-v1.md](docs/concept-v1.md).
 
-Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, bin and paper have their final look, with a first-person hand furniture, small belongings and a fan. Trash bounces off the furniture. The can, bag and sounds are placeholders.
+Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, its furniture, the bin, all items and the player's hands have their final look, and every round opens with two hands crumpling a failed test. Trash bounces off the furniture. The sounds are placeholders.
 
 ## Run
 
@@ -46,6 +46,7 @@ Challenge links point at the address they were sent from. When the game moves to
 | `src/game/game.ts` | Connects all of the above to input, sound and the interface |
 | `src/ui/` | 3D scene, interface and player-facing text |
 | `src/ui/assets.ts` | Loads the models and textures in `src/assets` |
+| `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
 | `art/` | Blender scripts that build those assets, see [art/README.md](art/README.md) |
 
 ## Rules to keep

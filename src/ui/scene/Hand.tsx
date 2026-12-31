@@ -1,33 +1,21 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { Matrix4, Quaternion, Vector3, type Mesh } from 'three'
+import { Quaternion, Vector3, type Mesh } from 'three'
 import { HAND, ITEMS, clamp, mix, type ItemKind } from '../../game/config'
 import type { Game } from '../../game/game'
-import { useAssets, type Grip } from '../assets'
+import { useAssets } from '../assets'
 import { handMotion } from '../hand-motion'
 import { itemLook } from '../item-shapes'
+import { Opening } from './Opening'
 import { addHeldShade } from './hand-material'
+import { HOLDS, bend, holdAt } from './hand-rig'
 
-/** Where the arm points and the palm faces, per item. The can is held upright like a drink. */
-const HOLDS: Record<ItemKind, Quaternion> = {
-  paper: facing([-0.35, 0.3, -0.9], [-0.95, 0.5, 0.25]),
-  can: facing([-0.35, 0.25, -0.9], [-1, 0.2, 0.25]),
-  bag: facing([-0.25, 0.25, -0.9], [-0.3, 0.95, 0.1]),
-}
 const UPRIGHT_CAN = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2)
 /** At the end of the swing: metres moved, and how far the wrist has flicked up (rad). */
 const SWING = new Vector3(-0.03, 0.09, -0.17)
 const FLICK = 0.75
 const AWAY = 0.5
 const X = new Vector3(1, 0, 0)
-
-/** Turns the hand model (fingers along -Z, palm facing -Y) to these directions. */
-function facing(arm: [number, number, number], palm: [number, number, number]) {
-  const back = new Vector3(...arm).normalize().negate()
-  const up = new Vector3(...palm).negate()
-  up.addScaledVector(back, -up.dot(back)).normalize()
-  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(up, back), up, back))
-}
 
 /** The player's hand with the item to throw. Only shows what happens; it never affects the throw. */
 export function Hand({ game }: { game: Game }) {
@@ -43,6 +31,7 @@ export function Hand({ game }: { game: Game }) {
       lowered: 1,
       center: new Vector3(),
       place: new Vector3(),
+      reach: new Vector3(),
       turn: new Quaternion(),
       flick: new Quaternion(),
     }),
@@ -50,12 +39,34 @@ export function Hand({ game }: { game: Game }) {
   )
 
   const shade = useMemo(() => addHeldShade(hand.skin), [hand])
+  const opening = useMemo(() => new Opening(assets), [assets])
+
+  const show = (item: Mesh, kind: ItemKind, squeeze: number, place: Vector3, turn: Quaternion) => {
+    const { geometry, material, scale } = itemLook(assets, kind, squeeze)
+    item.geometry = geometry
+    item.material = material
+    item.scale.setScalar(scale)
+    item.position.copy(place)
+    if (kind === 'can') item.quaternion.copy(turn).multiply(UPRIGHT_CAN)
+    else if (kind === 'paper') item.rotation.set(0.4 + squeeze * 1.5, 0.6 + squeeze * 2, 0)
+    else item.rotation.set(0.25, 0.4, 0)
+  }
 
   useFrame(({ clock, camera }, delta) => {
     const item = itemRef.current
     if (!item) return
     const { round, holding } = game
     const s = state
+    const scene = opening.update(game, delta)
+    if (scene) {
+      hand.root.visible = true
+      item.visible = scene.ball
+      show(item, 'paper', 0, scene.place, HOLDS.paper)
+      shade(scene.place, scene.heldRadius, camera)
+      // The hand is already up when play takes over.
+      s.lowered = 0
+      return
+    }
     const motion = handMotion(round.cooldown)
     const canPlay = round.phase === 'ready' || round.phase === 'playing'
     const visible = game.view.screen === 'play' && (canPlay || motion.throwing || s.lowered < 1)
@@ -90,33 +101,18 @@ export function Hand({ game }: { game: Game }) {
     const loose = hand.grips[`${s.kind}-loose`]
     const tight = hand.grips[`${s.kind}-tight`]
     s.turn.copy(HOLDS[s.kind]).premultiply(s.flick.setFromAxisAngle(X, motion.swing * FLICK))
-    s.center.lerpVectors(loose.center, tight.center, s.squeeze).applyQuaternion(s.turn)
-    hand.root.quaternion.copy(s.turn)
-    hand.root.position.copy(s.place).addScaledVector(SWING, motion.swing).sub(s.center)
-    pose(loose, tight, s.squeeze, hand.grips.open, motion.open)
-
-    const { geometry, material, scale } = itemLook(assets, s.kind, s.squeeze)
-    item.geometry = geometry
-    item.material = material
-    item.scale.setScalar(scale)
-    item.position.copy(s.place)
+    s.center.lerpVectors(loose.center, tight.center, s.squeeze)
+    holdAt(hand, s.reach.copy(s.place).addScaledVector(SWING, motion.swing), s.turn, s.center)
+    bend(loose, tight, s.squeeze, hand.grips.open, motion.open)
+    show(item, s.kind, s.squeeze, s.place, s.turn)
     shade(s.place, motion.throwing ? 0 : mix(ITEMS[s.kind].radius, s.squeeze), camera)
-    if (s.kind === 'can') item.quaternion.copy(s.turn).multiply(UPRIGHT_CAN)
-    else if (s.kind === 'paper') item.rotation.set(0.4 + s.squeeze * 1.5, 0.6 + s.squeeze * 2, 0)
-    else item.rotation.set(0.25, 0.4, 0)
   })
 
   return (
     <>
       <primitive object={hand.root} />
+      <primitive object={opening.group} />
       <mesh ref={itemRef} />
     </>
   )
-}
-
-/** Bends the fingers between two grips, and from there towards an open hand. */
-function pose(loose: Grip, tight: Grip, squeeze: number, open: Grip, letGo: number) {
-  loose.joints.forEach(({ bone, turn }, i) => {
-    bone.quaternion.copy(turn).slerp(tight.joints[i].turn, squeeze).slerp(open.joints[i].turn, letGo)
-  })
 }

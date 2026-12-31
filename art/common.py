@@ -211,8 +211,7 @@ def export(objects, name, **options):
         filepath=os.path.join(OUT, name),
         export_format="GLB",
         use_selection=True,
-        export_apply=True,
         export_yup=True,
-        **({"export_animations": False} | options),
+        **({"export_apply": True, "export_animations": False} | options),
     )
     print(f"wrote {name}: {os.path.getsize(os.path.join(OUT, name)) // 1024} KB")

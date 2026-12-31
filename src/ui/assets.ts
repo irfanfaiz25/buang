@@ -1,14 +1,17 @@
 import { createContext, useContext } from 'react'
 import {
   EquirectangularReflectionMapping, Mesh, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type AnimationClip, type DataTexture, type Group,
-  type Material, type Object3D, type Texture,
+  type Material, type MeshStandardMaterial, type Object3D, type Texture,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import binShadowUrl from '../assets/bin-shadow.webp?url'
+import bagUrl from '../assets/bag.glb?url'
 import binUrl from '../assets/bin.glb?url'
+import canUrl from '../assets/can.glb?url'
 import fanUrl from '../assets/fan.glb?url'
 import handUrl from '../assets/hand.glb?url'
+import pageUrl from '../assets/page.glb?url'
 import paperUrl from '../assets/paper.glb?url'
 import roomEnvUrl from '../assets/room-env.hdr?url'
 import roomLightUrl from '../assets/room-light.webp?url'
@@ -26,7 +29,7 @@ export interface Grip {
 export interface HandModel {
   root: Group
   skin: Material
-  grips: Record<'open' | `${ItemKind}-loose` | `${ItemKind}-tight`, Grip>
+  grips: Record<'open' | 'page' | `${ItemKind}-loose` | `${ItemKind}-tight`, Grip>
 }
 
 /** Everything made by the scripts in /art. */
@@ -39,8 +42,10 @@ export interface Assets {
   bin: Mesh
   /** How much the bin darkens the floor around it. */
   binShadow: Texture
-  /** One per squeeze stage, loose to tight. */
-  papers: Mesh[]
+  /** One model per squeeze stage, loose to tight. */
+  items: Record<ItemKind, Mesh[]>
+  /** The sheet that gets crumpled at the start. Its shapes are in PAGE_SHAPES order. */
+  page: Mesh
   hand: HandModel
   /** The head and blades move, the stand does not. */
   fan: { stand: Object3D; head: Object3D; blades: Object3D }
@@ -50,13 +55,16 @@ export interface Assets {
 export async function loadAssets(): Promise<Assets> {
   const models = new GLTFLoader()
   const images = new TextureLoader()
-  const [room, roomLight, environment, bin, binShadow, paper, hand, fan] = await Promise.all([
+  const [room, roomLight, environment, bin, binShadow, paper, can, bag, page, hand, fan] = await Promise.all([
     models.loadAsync(roomUrl),
     images.loadAsync(roomLightUrl),
     new HDRLoader().loadAsync(roomEnvUrl),
     models.loadAsync(binUrl),
     images.loadAsync(binShadowUrl),
     models.loadAsync(paperUrl),
+    models.loadAsync(canUrl),
+    models.loadAsync(bagUrl),
+    models.loadAsync(pageUrl),
     models.loadAsync(handUrl),
     models.loadAsync(fanUrl),
   ])
@@ -71,7 +79,8 @@ export async function loadAssets(): Promise<Assets> {
     environment,
     bin: meshNamed(bin.scene, 'bin'),
     binShadow,
-    papers: Array.from({ length: SQUEEZE_STAGES }, (_, stage) => meshNamed(paper.scene, `paper-${stage}`)),
+    items: { paper: stages(paper.scene, 'paper'), can: stages(can.scene, 'can'), bag: stages(bag.scene, 'bag') },
+    page: foldedPage(page.scene),
     hand: handModel(hand.scene, hand.animations),
     fan: { stand: partNamed(fan.scene, 'stand'), head: partNamed(fan.scene, 'head'), blades: partNamed(fan.scene, 'blades') },
   }
@@ -99,12 +108,29 @@ function handModel(root: Group, poses: AnimationClip[]): HandModel {
       })
     return { joints, center: new Vector3().fromArray(centers[name] ?? [0, 0, 0]) }
   }
-  const grips = { open: grip('open') } as HandModel['grips']
+  const grips = { open: grip('open'), page: grip('page') } as HandModel['grips']
   for (const kind of Object.keys(ITEMS) as ItemKind[]) {
     grips[`${kind}-loose`] = grip(`${kind}-loose`)
     grips[`${kind}-tight`] = grip(`${kind}-tight`)
   }
   return { root, skin, grips }
+}
+
+/** Shape keys of the sheet, in the order of its morph targets. */
+export const PAGE_SHAPES = ['gather', 'ball']
+
+function foldedPage(scene: Group) {
+  const page = meshNamed(scene, 'page')
+  if (PAGE_SHAPES.some((name, i) => page.morphTargetDictionary?.[name] !== i)) throw new Error('Page has other shapes than expected')
+  // Folded paper is made of flat pieces. It also changes shape far outside its first outline.
+  const material = page.material as MeshStandardMaterial
+  material.flatShading = true
+  page.frustumCulled = false
+  return page
+}
+
+function stages(scene: Group, kind: ItemKind) {
+  return Array.from({ length: SQUEEZE_STAGES }, (_, stage) => meshNamed(scene, `${kind}-${stage}`))
 }
 
 function partNamed(scene: Group, name: string): Object3D {

@@ -1,8 +1,9 @@
 import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BIN, DOOR, FAN, ITEMS, ROOM, SQUEEZE_STAGES } from '../src/game/config'
+import { BIN, DOOR, FAN, ITEMS, ROOM, SQUEEZE_STAGES, mix } from '../src/game/config'
 import { ShaderLib } from 'three'
 import { furnitureParts } from '../src/game/furniture'
+import { PAGE_SHAPES } from '../src/ui/assets'
 import { heldShade } from '../src/ui/scene/hand-material'
 import { lightChunk, reflectionChunk } from '../src/ui/scene/room-material'
 
@@ -10,7 +11,7 @@ const file = (name: string) => new URL(`../src/assets/${name}`, import.meta.url)
 
 interface Gltf {
   nodes: { name: string; mesh?: number; extras?: Record<string, unknown> }[]
-  meshes: { primitives: { attributes: Record<string, number>; indices: number }[] }[]
+  meshes: { extras?: Record<string, unknown>; primitives: { attributes: Record<string, number>; indices: number }[] }[]
   animations?: { name: string }[]
   accessors: { min?: number[]; max?: number[]; count: number }[]
 }
@@ -95,6 +96,37 @@ describe('models match the physics', () => {
       expect(Math.max(...max)).toBeLessThan(1.6)
     }
   })
+
+  it('the sheet fits the ball it is crumpled into', () => {
+    const page = readGlb('page.glb')
+    const { min, max } = bounds(page, 'page')
+    // A5 paper.
+    expect(max[0] - min[0]).toBeCloseTo(0.148, 2)
+    expect(max[1] - min[1]).toBeCloseTo(0.21, 2)
+    expect(page.meshes[0].extras?.targetNames).toEqual(PAGE_SHAPES)
+  })
+
+  it('bag has every squeeze stage', () => {
+    const bag = readGlb('bag.glb')
+    for (let stage = 0; stage < SQUEEZE_STAGES; stage++) {
+      const { min, max } = bounds(bag, `bag-${stage}`)
+      expect(min[1]).toBeLessThan(-0.75)
+      expect(min[1]).toBeGreaterThan(-1.2)
+      // The opening or the knot sticks out above the filled part.
+      expect(max[1]).toBeLessThan(1.6)
+    }
+  })
+
+  it('can shrinks as much as its physics', () => {
+    const can = readGlb('can.glb')
+    for (let stage = 0; stage < SQUEEZE_STAGES; stage++) {
+      const { min, max } = bounds(can, `can-${stage}`)
+      const squeeze = stage / (SQUEEZE_STAGES - 1)
+      // A crushed can is crooked, so allow some millimetres.
+      expect(Math.abs(max[1] - min[1] - 2 * mix(ITEMS.can.halfHeight!, squeeze))).toBeLessThan(0.012)
+      expect(Math.abs((max[2] - min[2]) / 2 - mix(ITEMS.can.radius, squeeze))).toBeLessThan(0.005)
+    }
+  })
 })
 
 /** If this fails after changing item sizes in config.ts, run `npm run art -- hand`. */
@@ -103,6 +135,7 @@ it('the hand can hold every item', () => {
   const poses = hand.animations?.map((a) => a.name)
   const centers = hand.nodes.find((n) => n.extras?.['paper-loose'])?.extras as Record<string, number[]>
   expect(poses).toContain('open')
+  expect(poses).toContain('page')
   for (const [kind, { radius }] of Object.entries(ITEMS)) {
     for (const [i, state] of ['loose', 'tight'].entries()) {
       expect(poses).toContain(`${kind}-${state}`)
@@ -123,8 +156,8 @@ describe('light', () => {
 })
 
 it('keeps the art small enough for phones', () => {
-  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'hand.glb', 'fan.glb']
+  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'page.glb', 'can.glb', 'bag.glb', 'hand.glb', 'fan.glb']
   const total = names.reduce((sum, name) => sum + statSync(file(name)).size, 0)
   // The code is about 2 MB; together they must stay well below the 8 MB target.
-  expect(total).toBeLessThan(3.5 * 1024 * 1024)
+  expect(total).toBeLessThan(5 * 1024 * 1024)
 })

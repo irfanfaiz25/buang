@@ -20,8 +20,10 @@ export function createPlan(seed: number) {
   const phaseRandom = createRandom(seed ^ 0x3a5c7e91)
   const knockRandom = createRandom(seed ^ 0x4b6d8fa2)
   return {
-    /** Item of the nth throw. Shuffled groups keep the mix fair in every round. */
-    item: endless<ItemKind>(() => shuffle(['paper', 'paper', 'can', 'bag'], itemRandom)),
+    /** Item of the nth throw. Every round opens with paper; shuffled groups keep the mix fair. */
+    item: endless<ItemKind>((last) =>
+      last ? shuffle(['paper', 'paper', 'can', 'bag'], itemRandom) : ['paper', ...shuffle(['paper', 'can', 'bag'] as const, itemRandom)],
+    ),
     /** Bin position after the nth move: starts near, never stays in place. */
     spot: endless<BinSpot>((last) => {
       if (!last) return ['near']

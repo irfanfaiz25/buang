@@ -20,7 +20,12 @@ The results in `src/assets` are committed, so building the game does not need Bl
 | `fan.py` | `fan.glb` | Standing fan with a stand, a turning head and spinning blades |
 | `bin.py` | `bin.glb`, `bin-shadow.webp` | Bin with soft shading; the shadow on the floor around it |
 | `paper.py` | `paper.glb` | Four squeeze stages of a crumpled exercise-book page |
-| `hand.py` | `hand.glb` | The player's forearm and hand, an open pose, and a loose and tight grip for every item |
+| `page.py` | `page.glb` | The flat sheet at the start of a round, with the shapes it goes through until it is a ball |
+| `can.py` | `can.glb` | Four squeeze stages of a drink can. The brand is made up; do not use a real one |
+| `bag.py` | `bag.glb` | Four squeeze stages of a black plastic bag, from open to knotted |
+| `hand.py` | `hand.glb` | The player's forearm and hand, an open pose, one for holding a sheet, and a loose and tight grip for every item |
+
+`crumple.py` (folds, and baking a detailed shape onto a light one) and `lettering.py` (text in textures) are shared helpers.
 
 Sizes come from `src/game/config.ts`. After changing `ROOM`, `BIN`, `FURNITURE`, `DOOR`, `FAN` or the size of an item there, run `npm run art`. `tests/art.test.ts` fails until models and physics match again.
 
@@ -39,6 +44,8 @@ All props share one picture with colors and patterns and two materials, so addin
 ## The hand
 
 `hand.py` works out every grip itself: each finger closes joint by joint until it touches the item. It starts from `source/arm.blend`, the only model that is not generated from zero. `source/arm.py` made that file once from a MakeHuman body and is only needed to change the arm's shape or skin.
+
+The left hand is the same model in a mirror, so there is only one to download and maintain.
 
 The hand only shows what happens. It never affects a throw.
 

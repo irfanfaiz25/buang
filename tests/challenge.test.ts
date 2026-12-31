@@ -133,7 +133,7 @@ describe('golden', () => {
     const best = toShared(findBestThrow(round.throws)!)
     const code = encodeChallenge({ seed: 5, name: 'Budi', score: round.score, best })
     round.dispose()
-    expect(code).toBe('0800000500009c01001g0j001rgfjhr0001yggknchmz3t8')
+    expect(code).toBe('0800000500005jr100100c001nhfk2g0001yggknchmsavg')
 
     const landings: string[] = []
     for (const kind of ['paper', 'can', 'bag'] as ItemKind[]) {

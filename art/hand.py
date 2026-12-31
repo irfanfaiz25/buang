@@ -1,7 +1,8 @@
 """
 The player's right forearm and hand, with a grip for every item.
 Writes hand.glb: one skinned mesh and one-frame animations that serve as poses:
-"open", and "<item>-loose" and "<item>-tight" for an item before and after squeezing.
+"open", "page" for holding a sheet of paper by its edge, and "<item>-loose" and "<item>-tight"
+for an item before and after squeezing.
 
 Hand space, in metres: wrist at the origin, fingers along +Y, back of the hand +Z, thumb at -X.
 """
@@ -92,11 +93,10 @@ def curl(finger, item, together):
     return dict(zip(chain.names, rotations))
 
 
-def oppose(item, rng):
-    """Lays the thumb on the side of the item facing it, found by trying small changes."""
+def oppose(item, rng, toward=Vector((-0.62, 0.38, -0.68))):
+    """Lays the thumb on this side of the item, found by trying small changes."""
     chain = Chain("finger1")
-    toward = Vector((-0.62, 0.38, -0.68)).normalized()
-    target = item.center + toward * (item.radius + FINGER - PRESS)
+    target = item.center + toward.normalized() * (item.radius + FINGER - PRESS)
     if item.half is not None:
         target = item.center + Vector((-min(0.03, item.half), 0.25 * item.radius, -item.radius - FINGER + PRESS))
     hinges = []
@@ -148,6 +148,22 @@ def released():
     return pose
 
 
+def pinch():
+    """Holds a sheet of paper: fingers flat behind it, thumb in front. Returns the pose and where the paper is."""
+    pose = {}
+    for finger, angles in zip(FINGERS, ((58, 24, 8), (60, 28, 10), (64, 32, 12), (68, 36, 14))):
+        chain = Chain(finger)
+        for name, angle in zip(chain.names, angles):
+            pose[name] = Matrix.Rotation(-math.radians(angle), 3, "X")
+    chain = Chain("finger2")
+    pad = chain.place(2, 0.6, [pose[name] for name in chain.names])
+    # The paper lies on the side of the finger that faces the wrist.
+    paper = Item(0.001)
+    paper.center = pad + Vector((0, -FINGER, 0))
+    toward = Vector((0, -1, 0))
+    return pose | oppose(paper, np.random.default_rng(5), toward), paper
+
+
 def save_pose(name, pose):
     """Stores rotations given in hand space as an animation of one frame."""
     action = bpy.data.actions.new(name)
@@ -182,16 +198,25 @@ hand.data.materials.append(
 
 poses = {"open": save_pose("open", released())}
 centers = {}
+
+
+def set_center(name, item):
+    """Where the game has to put the item, relative to the wrist and in its own axes."""
+    centers[name] = item
+    x, y, z = item.center
+    hand[name] = [x, z, -y]
+
+
+page_pose, page = pinch()
+poses["page"] = save_pose("page", page_pose)
+set_center("page", page)
 for kind, spec in SETTINGS["items"].items():
     for tight, state in enumerate(("loose", "tight")):
         half = spec["halfHeight"][tight] if "halfHeight" in spec else None
         item = Item(spec["radius"][tight], half)
         name = f"{kind}-{state}"
         poses[name] = save_pose(name, grip(item, 0.25 + 0.6 * tight))
-        centers[name] = item
-        # Where the game has to put the item, relative to the wrist and in its own axes.
-        x, y, z = item.center
-        hand[name] = [x, z, -y]
+        set_center(name, item)
 
 if os.environ.get("ART_PREVIEW"):
     import preview_hand
