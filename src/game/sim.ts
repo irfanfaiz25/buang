@@ -9,7 +9,7 @@ import type { ThrowInput } from './gesture'
 import { furnitureParts } from './furniture'
 import { windAt, type Vec } from './wind'
 
-export type Surface = 'floor' | 'wall' | 'bin' | 'bed' | 'furniture'
+export type Surface = 'floor' | 'wall' | 'bin' | 'soft' | 'furniture'
 
 /** An item that has been thrown. */
 export interface Item {
@@ -270,8 +270,8 @@ export class Sim {
         .setTranslation(middle[0], middle[1], middle[2])
         .setFriction(0.8)
         .setRestitution(0.3)
-      // A mattress swallows the bounce of whatever lands on it, even a can.
-      if (surface === 'bed') {
+      // Cloth swallows the bounce of whatever hits it, even a can.
+      if (surface === 'soft') {
         desc.setFriction(1).setRestitution(0.05).setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min)
       }
       this.addSurface({ surface, top: y[1] }, desc)
@@ -279,9 +279,9 @@ export class Sim {
   }
 
   private buildFan() {
-    const { x, y, z } = FAN
+    const { x, y, z, head } = FAN
     this.addSurface({ surface: 'wall' }, RAPIER.ColliderDesc.cylinder(y / 2, 0.02).setTranslation(x, y / 2, z))
-    this.addSurface({ surface: 'wall' }, RAPIER.ColliderDesc.ball(0.18).setTranslation(x, y, z))
+    this.addSurface({ surface: 'wall' }, RAPIER.ColliderDesc.ball(head).setTranslation(x, y, z))
   }
 
   /** An open bucket: a ring of tilted panels plus a base. */

@@ -1,6 +1,6 @@
 # Buang! - Version 1 Concept
 
-Status: steps 1 to 3 are built, and step 4 has the room, bin, paper, big furniture and a first version of the hand. All numbers are starting values to tune in playtests; `src/game/config.ts` holds the current ones.
+Status: steps 1 to 3 are built, and step 4 has the room, bin, paper, furniture, props, fan and a first version of the hand. All numbers are starting values to tune in playtests; `src/game/config.ts` holds the current ones.
 
 ## 1. Goal
 

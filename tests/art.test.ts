@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BIN, DOOR, ITEMS, ROOM, SQUEEZE_STAGES } from '../src/game/config'
+import { BIN, DOOR, FAN, ITEMS, ROOM, SQUEEZE_STAGES } from '../src/game/config'
 import { ShaderLib } from 'three'
 import { furnitureParts } from '../src/game/furniture'
 import { heldShade } from '../src/ui/scene/hand-material'
@@ -44,7 +44,7 @@ describe('models match the physics', () => {
     expect(bounds(room, 'ceiling').min[1]).toBeCloseTo(ROOM.height)
     // Trash bounces off the flat wall, so the window may hardly stand out from it.
     expect(bounds(room, 'trim').max[2]).toBeLessThan(ROOM.back + 0.03)
-    for (const name of ['floor', 'back', 'left', 'right', 'ceiling', 'trim', 'furniture']) {
+    for (const name of ['floor', 'back', 'left', 'right', 'ceiling', 'trim', 'furniture', 'props']) {
       expect(room.nodes.find((n) => n.name === name)?.extras?.lightScale).toBeGreaterThan(0)
     }
   })
@@ -61,12 +61,30 @@ describe('models match the physics', () => {
     expect(max[1]).toBeLessThan(DOOR.height + 0.1)
   })
 
+  it('fan', () => {
+    const fan = readGlb('fan.glb')
+    // The cage is as large as the ball that trash bounces off.
+    const cage = bounds(fan, 'head')
+    expect(cage.max[1]).toBeCloseTo(FAN.head, 1)
+    expect(cage.max[2]).toBeCloseTo(FAN.head, 1)
+    // Blades must not cut through the cage while spinning.
+    const blades = bounds(fan, 'blades')
+    expect(Math.max(...blades.max.slice(1), ...blades.min.slice(1).map(Math.abs))).toBeLessThan(FAN.head - 0.005)
+    expect(bounds(fan, 'stand').max[1]).toBeGreaterThan(FAN.y - 0.1)
+  })
+
   it('bin', () => {
     const { min, max } = bounds(readGlb('bin.glb'), 'bin')
     expect(min[1]).toBeCloseTo(0, 2)
     expect(max[1]).toBeCloseTo(BIN.height, 1)
     expect(max[0]).toBeGreaterThan(BIN.topRadius)
     expect(max[0]).toBeLessThan(BIN.topRadius + 0.03)
+  })
+
+  it('draws the whole room in few steps', () => {
+    // Every primitive is one draw call, which is what costs cheap phones the most.
+    const calls = readGlb('room.glb').meshes.reduce((sum, mesh) => sum + mesh.primitives.length, 0)
+    expect(calls).toBeLessThanOrEqual(26)
   })
 
   it('paper has every squeeze stage', () => {
@@ -105,7 +123,7 @@ describe('light', () => {
 })
 
 it('keeps the art small enough for phones', () => {
-  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'hand.glb']
+  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'hand.glb', 'fan.glb']
   const total = names.reduce((sum, name) => sum + statSync(file(name)).size, 0)
   // The code is about 2 MB; together they must stay well below the 8 MB target.
   expect(total).toBeLessThan(3.5 * 1024 * 1024)

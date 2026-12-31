@@ -10,6 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SETTINGS = json.loads(sys.argv[sys.argv.index("--") + 1])
 OUT = SETTINGS["out"]
 DRAFT = SETTINGS["draft"]
+# The boxes trash bounces off, by furniture name and part name.
+PARTS = {name: item["parts"] for name, item in SETTINGS["furniture"].items()}
 
 
 def game(x, y, z):

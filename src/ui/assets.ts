@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import binShadowUrl from '../assets/bin-shadow.webp?url'
 import binUrl from '../assets/bin.glb?url'
+import fanUrl from '../assets/fan.glb?url'
 import handUrl from '../assets/hand.glb?url'
 import paperUrl from '../assets/paper.glb?url'
 import roomEnvUrl from '../assets/room-env.hdr?url'
@@ -41,13 +42,15 @@ export interface Assets {
   /** One per squeeze stage, loose to tight. */
   papers: Mesh[]
   hand: HandModel
+  /** The head and blades move, the stand does not. */
+  fan: { stand: Object3D; head: Object3D; blades: Object3D }
 }
 
 /** Loads all assets, or fails as a whole: a half-loaded room is not playable. */
 export async function loadAssets(): Promise<Assets> {
   const models = new GLTFLoader()
   const images = new TextureLoader()
-  const [room, roomLight, environment, bin, binShadow, paper, hand] = await Promise.all([
+  const [room, roomLight, environment, bin, binShadow, paper, hand, fan] = await Promise.all([
     models.loadAsync(roomUrl),
     images.loadAsync(roomLightUrl),
     new HDRLoader().loadAsync(roomEnvUrl),
@@ -55,6 +58,7 @@ export async function loadAssets(): Promise<Assets> {
     images.loadAsync(binShadowUrl),
     models.loadAsync(paperUrl),
     models.loadAsync(handUrl),
+    models.loadAsync(fanUrl),
   ])
   roomLight.colorSpace = SRGBColorSpace
   // Models use textures with the first row at the top.
@@ -69,6 +73,7 @@ export async function loadAssets(): Promise<Assets> {
     binShadow,
     papers: Array.from({ length: SQUEEZE_STAGES }, (_, stage) => meshNamed(paper.scene, `paper-${stage}`)),
     hand: handModel(hand.scene, hand.animations),
+    fan: { stand: partNamed(fan.scene, 'stand'), head: partNamed(fan.scene, 'head'), blades: partNamed(fan.scene, 'blades') },
   }
 }
 
@@ -100,6 +105,12 @@ function handModel(root: Group, poses: AnimationClip[]): HandModel {
     grips[`${kind}-tight`] = grip(`${kind}-tight`)
   }
   return { root, skin, grips }
+}
+
+function partNamed(scene: Group, name: string): Object3D {
+  const part = scene.getObjectByName(name)
+  if (!part) throw new Error(`Model has no part called "${name}"`)
+  return part
 }
 
 function meshNamed(scene: Group, name: string): Mesh {

@@ -1,5 +1,5 @@
 """
-The boarding room: walls, floor, ceiling, window and furniture, with the late afternoon light baked in.
+The boarding room: walls, floor, ceiling, window, furniture and props, with the late afternoon light baked in.
 Writes room.glb, room-light.webp (light map) and room-env.hdr (what items reflect).
 """
 import math
@@ -10,8 +10,10 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy
+import fan
 import furniture
 import numpy as np
+import props
 from common import (
     DRAFT, HERE, OUT, SETTINGS, array_image, denoise, export, game, material, mesh_object, noise,
     normals_from_height, read_pixels, require_light, save_webp, select_only, start,
@@ -39,10 +41,11 @@ RECTS = {
     "left": (756, 0, 1254, 594),
     "back": (756, 610, 832, 702),
     "right": (0, 1334, 798, 378),
-    "ceiling": (0, 1728, 556, 312),
+    "ceiling": (0, 1728, 278, 312),
     "front": (820, 1334, 332, 280),
     "trim": (1604, 610, 430, 700),
     "furniture": (1168, 1330, 872, 710),
+    "props": (294, 1728, 858, 312),
 }
 # The light map stores light / LIGHT_SCALE. Travels in room.glb with PROBE, so the game always matches.
 LIGHT_SCALE = 4.0
@@ -197,6 +200,11 @@ furniture_object, furniture_materials = furniture.build()
 MATERIALS |= furniture_materials
 light_uv(furniture_object, RECTS["furniture"], ATLAS, margin=0.006)
 
+props_object, props_materials = props.build(RECTS["props"], ATLAS)
+MATERIALS |= props_materials
+# The game draws the fan itself, because it moves. Here it only adds its shadow.
+fan.place_in_room()
+
 # Nako: tilted glass slats.
 slats = Boxes()
 count = 9
@@ -271,7 +279,7 @@ for mat in MATERIALS.values():
         bumps.append((mat, link.from_socket, link.to_socket))
         mat.node_tree.links.remove(link)
 
-baked = [*surfaces, trim_object, furniture_object]
+baked = [*surfaces, trim_object, furniture_object, props_object]
 # The bake takes minutes. ART_REUSE_LIGHT=1 repeats only the steps after it.
 CACHE = os.path.join(tempfile.gettempdir(), f"buang-room-light{'-draft' if DRAFT else ''}.npy")
 
@@ -292,7 +300,7 @@ def bake_light():
 
     light = read_pixels(light_image)[..., :3]
     for name, (px, py, pw, ph) in RECTS.items():
-        if name not in ("trim", "back", "furniture"):  # These have gaps by design.
+        if name not in ("trim", "back", "furniture", "props"):  # These have gaps by design.
             area = DEPTH * (2 * W if name in ("floor", "ceiling") else H)
             require_light(name, light[py : py + ph, px : px + pw], furniture.covered_share(name, area))
     for mat in MATERIALS.values():

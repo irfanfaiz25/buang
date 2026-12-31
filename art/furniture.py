@@ -6,11 +6,10 @@ so models stay inside those boxes.
 import math
 
 import numpy as np
-from common import SETTINGS, array_image, material, noise, normals_from_height
+from common import PARTS, SETTINGS, array_image, material, noise, normals_from_height
 from shapes import Boxes, cloth_box, drop_faces, join, metric_uv, tube
 
 BACK = SETTINGS["room"]["back"]
-FURNITURE = {name: item["parts"] for name, item in SETTINGS["furniture"].items()}
 DOOR = SETTINGS["door"]
 TEXTURE = 512
 
@@ -107,7 +106,7 @@ def waves(count, longest, shortest):
 
 
 def mattress(mats):
-    base, cushion = FURNITURE["mattress"]["base"], FURNITURE["mattress"]["pillow"]
+    base, cushion = PARTS["mattress"]["base"], PARTS["mattress"]["pillow"]
     dents, folds = waves(6, 0.9, 0.18), waves(4, 0.3, 0.09)
 
     def slept_on(p, n):
@@ -140,7 +139,7 @@ def mattress(mats):
 
 
 def wardrobe(mats):
-    box = FURNITURE["wardrobe"]["body"]
+    box = PARTS["wardrobe"]["body"]
     (x0, x1), (y0, y1), (z0, z1) = box["x"], box["y"], box["z"]
     foot = 0.07
     cover = {"x": (x0 + 0.004, x1 - 0.008), "y": (y0 + foot, y1), "z": (z0 + 0.004, z1 - 0.004)}
@@ -183,7 +182,7 @@ def wardrobe(mats):
 
 def desk(mats):
     boards, knob = Boxes(), Boxes()
-    for name, part in FURNITURE["desk"].items():
+    for name, part in PARTS["desk"].items():
         (x0, x1), (y0, y1), (z0, z1) = part["x"], part["y"], part["z"]
         if name == "drawer":
             # A frame with two fronts that stand a little apart.
@@ -239,7 +238,7 @@ def covered_share(surface, area):
     """How much of the floor or a side wall is hidden by furniture standing against it."""
     half_width = SETTINGS["room"]["halfWidth"]
     hidden = 0
-    for parts in FURNITURE.values():
+    for parts in PARTS.values():
         for part in parts.values():
             wide, high, deep = (part[a][1] - part[a][0] for a in "xyz")
             if surface == "floor" and part["y"][0] == 0:

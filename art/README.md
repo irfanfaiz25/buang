@@ -16,21 +16,25 @@ The results in `src/assets` are committed, so building the game does not need Bl
 |---|---|---|
 | `room.py` | `room.glb`, `room-light.webp`, `room-env.hdr` | Walls, floor, ceiling, window, furniture; baked light; what objects reflect |
 | `furniture.py` | part of `room.glb` | Mattress, pillow, cloth wardrobe, desk and door. Used by `room.py` |
+| `props.py` | part of `room.glb` | Clothes on the door, rice cooker, calendar, sandals, things on the desk. Used by `room.py` |
+| `fan.py` | `fan.glb` | Standing fan with a stand, a turning head and spinning blades |
 | `bin.py` | `bin.glb`, `bin-shadow.webp` | Bin with soft shading; the shadow on the floor around it |
 | `paper.py` | `paper.glb` | Four squeeze stages of a crumpled exercise-book page |
 | `hand.py` | `hand.glb` | The player's forearm and hand, an open pose, and a loose and tight grip for every item |
 
-Sizes come from `src/game/config.ts`. After changing `ROOM`, `BIN`, `FURNITURE`, `DOOR` or the size of an item there, run `npm run art`. `tests/art.test.ts` fails until models and physics match again.
+Sizes come from `src/game/config.ts`. After changing `ROOM`, `BIN`, `FURNITURE`, `DOOR`, `FAN` or the size of an item there, run `npm run art`. `tests/art.test.ts` fails until models and physics match again.
 
 ## How the light works
 
 The game has no lamps. Blender calculates all light in the room once and stores it in `room-light.webp`. Items and the bin are lit by `room-env.hdr`, a picture of the room seen from its middle, and get soft shadow spots. This looks better than real-time lamps and costs phones very little.
 
-## Furniture
+## Furniture and props
 
-Trash bounces off the boxes in `FURNITURE`, and `furniture.py` builds each model inside those same boxes. Moving or resizing furniture therefore takes one change in `config.ts` and `npm run art -- room`. It also changes how throws play out, so raise `CHALLENGE_VERSION` in `src/game/challenge-link.ts`.
+Trash bounces off the boxes in `FURNITURE`, and `furniture.py` and `props.py` build each model inside those same boxes. Moving or resizing furniture therefore takes one change in `config.ts` and `npm run art -- room`. It also changes how throws play out, so raise `CHALLENGE_VERSION` in `src/game/challenge-link.ts`.
 
 Baked light ignores normal maps. Folds that must be visible belong in the shape or the color, as in `hanging_cloth`.
+
+All props share one picture with colors and patterns and two materials, so adding one costs no extra draw call. To add a prop: write a function in `props.py`, add it to `build`, and give it a box in `FURNITURE` if trash can hit it.
 
 ## The hand
 

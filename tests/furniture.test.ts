@@ -71,10 +71,10 @@ describe('furniture physics', () => {
   const wardrobe = FURNITURE.wardrobe.parts.body
 
   it.each(['paper', 'can', 'bag'] as const)('%s lands softly on the mattress and counts as a miss', (kind) => {
-    const { state, seconds, surfaces, end } = drop(kind, { x: center(bed.x), y: 1.2, z: -2 })
+    const { state, seconds, surfaces, end } = drop(kind, { x: center(bed.x), y: 1.2, z: -2.4 })
     expect(state).toBe('missed')
     expect(seconds).toBeLessThan(1.5)
-    expect(surfaces[0]).toBe('bed')
+    expect(surfaces[0]).toBe('soft')
     // No bouncing around: one landing, and it stays there.
     expect(surfaces.length).toBeLessThanOrEqual(2)
     expect(end.y).toBeGreaterThan(bed.y[1])
@@ -92,6 +92,13 @@ describe('furniture physics', () => {
     const { bounces, surfaces } = drop('can', { x: -0.6, y: 1.2, z: center(wardrobe.z) }, { x: -5, y: 1, z: 0 })
     expect(surfaces[0]).toBe('furniture')
     expect(bounces).toBeGreaterThanOrEqual(1)
+  })
+
+  it('drops down after hitting the clothes on the door', () => {
+    const { surfaces, end } = drop('can', { x: -0.65, y: 1.3, z: -3.8 }, { x: 0, y: 1, z: -5 })
+    expect(surfaces[0]).toBe('soft')
+    expect(end.y).toBeLessThan(0.1)
+    expect(end.z).toBeLessThan(-4)
   })
 
   it('lets items pass under the desk', () => {

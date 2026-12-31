@@ -93,11 +93,11 @@ export interface Box {
 
 /**
  * What trash can bounce off or land on. The 3D models are built around these same boxes
- * (art/furniture.py), so run `npm run art -- room` after a change.
+ * (art/furniture.py and art/props.py), so run `npm run art -- room` after a change.
  */
 export const FURNITURE = {
   mattress: {
-    surface: 'bed',
+    surface: 'soft',
     parts: {
       base: { x: [0.68, 1.6], y: [0, 0.16], z: [-3.35, -1.45] },
       pillow: { x: [0.84, 1.44], y: [0.16, 0.25], z: [-3.28, -2.9] },
@@ -116,7 +116,13 @@ export const FURNITURE = {
       drawer: { x: [0.81, 1.53], y: [0.58, 0.71], z: [-4.68, -4.24] },
     },
   },
-} as const satisfies Record<string, { surface: 'bed' | 'furniture'; parts: Record<string, Box> }>
+  laptop: { surface: 'furniture', parts: { screen: { x: [1, 1.32], y: [0.74, 0.95], z: [-4.6, -4.52] } } },
+  books: { surface: 'furniture', parts: { pile: { x: [0.79, 0.96], y: [0.74, 0.86], z: [-4.64, -4.41] } } },
+  carton: { surface: 'furniture', parts: { box: { x: [-1.54, -1.2], y: [1.68, 1.92], z: [-3.72, -3.26] } } },
+  riceCooker: { surface: 'furniture', parts: { body: { x: [-0.02, 0.22], y: [0, 0.26], z: [-4.66, -4.42] } } },
+  sarong: { surface: 'soft', parts: { folded: { x: [1.02, 1.5], y: [0.15, 0.21], z: [-1.92, -1.58] } } },
+  clothes: { surface: 'soft', parts: { hanging: { x: [-0.99, -0.33], y: [0.95, 1.68], z: [-4.7, -4.6] } } },
+} as const satisfies Record<string, { surface: 'soft' | 'furniture'; parts: Record<string, Box> }>
 
 /** The door in the back wall. Flat enough to need no physics of its own. */
 export const DOOR = { x: [-1.06, -0.26], height: 2 } as const
@@ -126,6 +132,8 @@ export const FAN = {
   x: -1.35,
   y: 1.15,
   z: -2.4,
+  /** Radius of the round cage. */
+  head: 0.18,
   /** Middle of the sweep and how far it turns each way (rad). 0 points at the right wall. */
   center: 0,
   sweep: 0.75,

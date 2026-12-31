@@ -58,6 +58,44 @@ def tube(name, material, points, radius, sides=8):
     return obj
 
 
+def lathe(name, material, profile, place, sides=24):
+    """Turns a line of (radius, height) points around an axis. place(x, height, z) puts it in the room."""
+    verts, faces = [], []
+    for radius, height in profile:
+        for i in range(sides):
+            angle = 2 * math.pi * i / sides
+            verts.append(game(*place(radius * math.cos(angle), height, radius * math.sin(angle))))
+    for ring in range(len(profile) - 1):
+        for i in range(sides):
+            a, b = ring * sides + i, ring * sides + (i + 1) % sides
+            faces.append((a, a + sides, b + sides, b))
+    obj = mesh_object(name, verts, faces, [material], None, None, smooth=True)
+    select_only(obj)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    # Rings with radius 0 become one point.
+    bpy.ops.mesh.remove_doubles(threshold=1e-5)
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return obj
+
+
+def sheet(name, material, columns, rows, place):
+    """A bent surface. place(u, v) with u and v from 0 to 1 gives points, which also become the texture position."""
+    verts, uv = [], []
+    for j in range(rows + 1):
+        for i in range(columns + 1):
+            u, v = i / columns, j / rows
+            verts.append(game(*place(u, v)))
+            uv.append((u, v))
+    faces = []
+    for j in range(rows):
+        for i in range(columns):
+            a = j * (columns + 1) + i
+            faces.append((a, a + 1, a + columns + 2, a + columns + 1))
+    return mesh_object(name, verts, faces, [material], None, {"UVMap": [uv[i] for f in faces for i in f]}, smooth=True)
+
+
 def cloth_box(name, material, box, radius, cell, shape=None, size=1.0, wrap=False, open_sides=()):
     """
     A soft box: rounded edges, and a surface that shape(points, normals) may move, in metres.
@@ -132,6 +170,12 @@ def metric_uv(obj, size=1.0, grain="y"):
             place = (co.x, co.z, -co.y)
             # The shift keeps separate boards from showing the same grain.
             layer.data[loop].uv = ((place[across] + 0.31 * flat) / size, place[along] / size)
+
+
+def crease(obj, degrees=38):
+    """Smooth shading, except across sharp edges."""
+    select_only(obj)
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(degrees))
 
 
 def join(name, objects):

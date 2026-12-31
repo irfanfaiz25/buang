@@ -1,7 +1,7 @@
 import { FURNITURE, type Box } from './config'
 
 export interface Part extends Box {
-  surface: 'bed' | 'furniture'
+  surface: 'soft' | 'furniture'
 }
 
 /** Every box of furniture, always in the same order. */
