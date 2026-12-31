@@ -1,0 +1,80 @@
+import { Canvas } from '@react-three/fiber'
+import { useEffect, useSyncExternalStore } from 'react'
+import { CAMERA } from '../game/config'
+import type { Game, View } from '../game/game'
+import { unlockSound } from '../game/sound'
+import { ChallengeIntro } from './ChallengeIntro'
+import { Hud } from './Hud'
+import { ResultPanel } from './ResultPanel'
+import { Scene } from './scene/Scene'
+import { useChallengeLink } from './useChallengeLink'
+import { useThrowGesture } from './useThrowGesture'
+
+const debug = new URLSearchParams(location.search).has('debug')
+
+export function App({ game }: { game: Game }) {
+  const view = useSyncExternalStore(game.subscribe, game.getView)
+  const gesture = useThrowGesture(game)
+  const link = useChallengeLink(game)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // R must stay a letter while typing a nickname.
+      if (e.target instanceof HTMLInputElement) return
+      if (e.key.toLowerCase() === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) game.restart()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [game])
+
+  const accept = () => {
+    unlockSound()
+    game.restart()
+  }
+
+  return (
+    <>
+      <div className="stage" {...gesture} onContextMenu={(e) => e.preventDefault()}>
+        <Canvas shadows="percentage" dpr={[1, 2]} camera={{ fov: CAMERA.fov, near: 0.05, far: 20 }}>
+          <Scene game={game} />
+        </Canvas>
+      </div>
+      {view.screen === 'intro' && view.rival && (
+        <ChallengeIntro
+          rival={view.rival}
+          hasReplay={game.replay !== null}
+          onAccept={accept}
+          onFreePlay={link.leave}
+        />
+      )}
+      {view.screen === 'play' && <Hud view={view} invalidLink={link.invalid} />}
+      {view.screen === 'result' && view.result && (
+        <ResultPanel
+          result={view.result}
+          rival={view.rival}
+          onAgain={() => game.restart()}
+          onFreePlay={link.leave}
+          createChallenge={(name) => game.createChallenge(name)}
+        />
+      )}
+      {debug && <DebugInfo view={view} />}
+    </>
+  )
+}
+
+/** Numbers behind the last throw, for tuning. Shown with ?debug in the address. */
+function DebugInfo({ view: { lastThrow } }: { view: View }) {
+  if (!lastThrow) return null
+  const { flick, input } = lastThrow
+  return (
+    <pre className="debug">
+      {[
+        `flick   ${flick.speed.toFixed(0)} px/s`,
+        `angle   ${((flick.angle * 180) / Math.PI).toFixed(1)} deg`,
+        `curve   ${flick.curve.toFixed(2)}`,
+        `throw   ${input.speed.toFixed(2)} m/s`,
+        `squeeze ${(input.squeeze * 100).toFixed(0)}%`,
+      ].join('\n')}
+    </pre>
+  )
+}

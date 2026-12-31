@@ -1,0 +1,109 @@
+:root {
+  --ink: #24211c;
+  --paper: #fffdf8;
+  --teal: #24565a;
+  --rust: #8a3b12;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #c9c4ba;
+  color: var(--ink);
+  font: 600 16px/1.3 ui-rounded, system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+.stage:active { cursor: grabbing; }
+
+.hud {
+  position: fixed; inset: calc(12px + env(safe-area-inset-top)) 16px auto;
+  display: flex; justify-content: space-between; pointer-events: none;
+}
+.hud div { display: flex; flex-direction: column; }
+.hud strong { font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hud .clock { align-items: flex-end; }
+.combo { color: var(--rust); }
+.target { font-variant-numeric: tabular-nums; }
+.target.passed { color: var(--teal); }
+.clock.low strong { color: #a3210f; }
+
+.banner {
+  position: fixed; inset: calc(84px + env(safe-area-inset-top)) 16px auto;
+  text-align: center; pointer-events: none;
+}
+.banner span {
+  display: inline-block; max-width: 420px; padding: 8px 16px; border-radius: 12px;
+  background: var(--rust); color: #fff; font-size: 18px;
+}
+
+.popup {
+  position: fixed; inset: 26% 0 auto; display: flex; flex-direction: column; align-items: center;
+  color: var(--ink); pointer-events: none; animation: pop 0.9s both;
+}
+.popup strong { font-size: 48px; line-height: 1.1; font-weight: 800; color: var(--teal); }
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  20% { transform: scale(1.1); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(-16px); opacity: 0; }
+}
+
+.hint {
+  position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
+  margin: 0; padding: 10px 16px; border-radius: 12px;
+  background: #24211ce0; color: #fff; text-align: center; pointer-events: none;
+}
+
+.panel {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); width: min(400px, calc(100% - 32px));
+  max-height: calc(100% - 32px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 20px; border-radius: 20px; background: var(--paper); text-align: center;
+}
+.panel h1, .panel p { margin: 0; }
+.panel p { font-weight: 500; }
+.panel .panel-title { display: block; font-size: 24px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+.big-score { display: block; font-size: 56px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+.panel .new-best { color: var(--rust); font-size: 18px; font-weight: 600; }
+
+.panel dl { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 6px; }
+.panel dl div { flex: 1; min-width: 0; }
+.panel dt { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.panel dd { margin: 0; font-size: 20px; font-variant-numeric: tabular-nums; }
+.versus dd { font-size: 32px; font-weight: 800; line-height: 1.1; }
+
+.panel button {
+  min-height: 50px; padding: 0 16px; border: 2px solid var(--teal); border-radius: 14px;
+  background: none; color: var(--teal); font: inherit; font-size: 17px; cursor: pointer;
+  touch-action: manipulation;
+}
+.panel button.primary { background: var(--teal); color: #fff; }
+.panel button.quiet { min-height: 44px; border-color: transparent; font-size: 16px; }
+.panel button:focus-visible, .panel input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.share-row { display: flex; gap: 8px; }
+.share-row button { flex: none; }
+.share input {
+  flex: 1; width: 100%; min-width: 0; min-height: 50px; padding: 0 14px;
+  border: 2px solid #b9b2a5; border-radius: 14px; background: #fff; color: inherit; font: inherit;
+  user-select: text; -webkit-user-select: text;
+}
+.share input::placeholder { color: #6f695f; font-weight: 500; }
+.share p { margin: 8px 0; font-size: 15px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.debug {
+  position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 8px 10px;
+  border-radius: 8px; background: #000a; color: #fff; font-size: 12px; pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup { animation: fade 0.9s both; }
+  @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}

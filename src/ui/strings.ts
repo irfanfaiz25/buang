@@ -1,0 +1,51 @@
+import type { Outcome } from '../game/challenge'
+
+const number = new Intl.NumberFormat('id-ID')
+export const formatNumber = (value: number) => number.format(value)
+
+/** All player-facing text. */
+export const strings = {
+  hint: 'Tahan untuk meremas, sentil ke atas untuk melempar',
+  loading: 'Menyiapkan kamar…',
+  failed: 'Game tidak bisa dibuka di browser ini. Coba muat ulang, atau buka di Chrome atau Safari.',
+  score: 'Skor',
+  seconds: 'Detik',
+  combo: 'Combo',
+  knock: 'Ibu kos mengetuk! Skor x2',
+  timeUp: 'Waktu habis!',
+  bounce: 'Pantulan',
+  clean: 'Masuk bersih',
+  newBest: 'Rekor baru!',
+  best: 'Rekor',
+  hits: 'Masuk',
+  streak: 'Beruntun',
+  replay: 'Lemparan terbaik',
+  again: 'Main lagi',
+
+  friend: 'Temanmu',
+  you: 'Kamu',
+  target: 'Target',
+  beat: (name: string) => `Kalahkan ${name}`,
+  rivalReplay: (name: string) => `Lemparan terbaik ${name}`,
+  sameRound: 'Urutan sampah dan posisi tongnya sama persis.',
+  accept: 'Terima tantangan',
+  freePlay: 'Main biasa',
+  retry: 'Coba lagi',
+  invalidLink: 'Link tantangan ini tidak lengkap atau sudah tidak berlaku. Kamu tetap bisa main biasa.',
+  outcome: (outcome: Outcome, name: string) =>
+    ({ win: 'Kamu menang!', lose: `${name} masih unggul`, tie: 'Seri!' })[outcome],
+
+  nameLabel: 'Nama kamu (boleh kosong)',
+  namePlaceholder: 'Nama kamu',
+  challenge: 'Tantang teman',
+  sendBack: 'Kirim balik',
+  message: (score: number) => `Skorku ${formatNumber(score)} di Buang! Bisa ngalahin?`,
+  replyMessage: (score: number, outcome: Outcome) =>
+    ({
+      win: `Skormu lewat! Aku dapat ${formatNumber(score)} di Buang! Berani balas?`,
+      lose: `Aku dapat ${formatNumber(score)} di Buang! Coba main lagi?`,
+      tie: `Seri! Kita sama-sama dapat ${formatNumber(score)} di Buang! Tanding ulang?`,
+    })[outcome],
+  copied: 'Link disalin. Tempel di chat temanmu.',
+  copyManually: 'Salin link ini, lalu kirim ke temanmu:',
+}

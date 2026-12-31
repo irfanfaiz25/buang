@@ -1,0 +1,282 @@
+import { cleanName, outcomeOf, toRecord, toShared, type Challenge, type Outcome } from './challenge'
+import { GESTURE, STEP, squeezeStage } from './config'
+import { readFlick, toThrow, type Flick, type Sample, type ThrowInput } from './gesture'
+import { newSeed } from './random'
+import { Replay, findBestThrow, landsHere } from './replay'
+import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
+import type { HitScore } from './scoring'
+import { sound } from './sound'
+import { loadBest, saveBest } from './storage'
+
+/** The score to beat. */
+export interface Rival {
+  /** May be empty. */
+  name: string
+  score: number
+}
+
+/**
+ * intro: a friend's challenge, before accepting it
+ * play: a round, from waiting for the first throw to the last item landing
+ * result: the final score
+ */
+export type Screen = 'intro' | 'play' | 'result'
+
+export interface Result {
+  score: number
+  best: number
+  newBest: boolean
+  hits: number
+  throws: number
+  bestStreak: number
+  /** Points of the throw being replayed. Missing when there is nothing to show. */
+  replayPoints?: number
+  /** Against the rival. Missing without a challenge. */
+  outcome?: Outcome
+}
+
+/** What the interface shows. Replaced, never edited, whenever something changes. */
+export interface View {
+  screen: Screen
+  rival?: Rival
+  phase: Phase
+  secondsLeft: number
+  score: number
+  combo: number
+  knocking: boolean
+  lastHit?: { id: number; score: HitScore }
+  lastThrow?: { flick: Flick; input: ThrowInput }
+  result?: Result
+}
+
+const REPLAY_SPEED = 0.6
+const WARNING_SECONDS = 5
+const vibrate = (ms: number) => navigator.vibrate?.(ms)
+
+/** Connects gestures, the round, the replay and feedback. The 3D scene reads it every frame. */
+export class Game {
+  squeeze = 0
+  holding = false
+  /** Finger offset from where the hold started, in pixels. */
+  drag = { x: 0, y: 0 }
+  /** Fraction of a physics step not simulated yet, for smooth drawing. */
+  alpha = 0
+  replay: Replay | null = null
+  round: Round
+  view: View
+
+  private challenge: Challenge | null
+  private screen: Screen
+  private best = loadBest()
+  private bestThrow: ThrowRecord | null = null
+  private samples: Sample[] = []
+  private accumulator = 0
+  private listeners = new Set<() => void>()
+
+  constructor(challenge: Challenge | null = null) {
+    this.challenge = challenge
+    this.screen = challenge ? 'intro' : 'play'
+    this.round = this.newRound()
+    this.replay = this.rivalReplay()
+    this.view = this.freshView()
+  }
+
+  /** The physics to draw: the replay when there is one. */
+  get sim() {
+    return this.replay?.sim ?? this.round.sim
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => void this.listeners.delete(listener)
+  }
+  getView = () => this.view
+
+  /** Shows a friend's challenge, or starts a normal game with null. */
+  open(challenge: Challenge | null) {
+    this.challenge = challenge
+    this.reset(challenge ? 'intro' : 'play')
+  }
+
+  /** Starts a new round: the same one again during a challenge, otherwise a fresh one. */
+  restart() {
+    this.reset('play')
+  }
+
+  /** The finished round as a challenge for a friend. Null when there is nothing to beat. */
+  createChallenge(name: string): Challenge | null {
+    const { seed, score, phase } = this.round
+    if (phase !== 'done' || score === 0) return null
+    return { seed, score, name: cleanName(name), best: this.bestThrow && toShared(this.bestThrow) }
+  }
+
+  private newRound() {
+    return new Round(this.challenge?.seed ?? newSeed())
+  }
+
+  /** The friend's best throw, for the intro. Skipped if it would not go in on this device. */
+  private rivalReplay() {
+    if (this.screen !== 'intro' || !this.challenge) return null
+    const record = toRecord(this.challenge)
+    return record && landsHere(record) ? new Replay(record) : null
+  }
+
+  private reset(screen: Screen) {
+    this.replay?.dispose()
+    this.round.dispose()
+    this.screen = screen
+    this.round = this.newRound()
+    this.replay = this.rivalReplay()
+    this.bestThrow = null
+    this.squeeze = 0
+    this.holding = false
+    this.accumulator = 0
+    this.alpha = 0
+    this.view = this.freshView()
+    this.notify()
+  }
+
+  press(sample: Sample) {
+    if (this.screen !== 'play' || !this.round.canThrow) return
+    this.holding = true
+    this.samples = [sample]
+    this.drag = { x: 0, y: 0 }
+  }
+
+  move(sample: Sample) {
+    if (!this.holding) return
+    const before = this.samples[this.samples.length - 1]
+    this.drag = { x: this.drag.x + sample.x - before.x, y: this.drag.y + sample.y - before.y }
+    this.samples.push(sample)
+    // A long hold can collect thousands; only the last moments matter.
+    if (this.samples.length > 200) this.samples.splice(0, 100)
+  }
+
+  release(sample: Sample) {
+    if (!this.holding) return
+    this.move(sample)
+    this.holding = false
+    const flick = readFlick(this.samples)
+    if (!flick) return
+    const record = this.round.throwItem(toThrow(flick, this.squeeze, 0))
+    if (!record) return
+    this.squeeze = 0
+    sound.throw()
+    this.update({ phase: this.round.phase, lastThrow: { flick, input: record.input } })
+  }
+
+  /** The browser took the gesture away: keep the item in hand. */
+  cancel() {
+    this.holding = false
+  }
+
+  frame(delta: number) {
+    // After a pause (hidden tab), continue instead of catching up.
+    const dt = Math.min(delta, 0.1)
+    this.accumulator += this.replay ? dt * REPLAY_SPEED : dt
+    while (this.accumulator >= STEP) {
+      this.accumulator -= STEP
+      this.step()
+    }
+    this.alpha = this.accumulator / STEP
+  }
+
+  private step() {
+    if (this.replay) {
+      for (const event of this.replay.step()) {
+        if (event.type === 'impact') sound.impact(event.item.kind, event.surface, event.speed * 0.4)
+      }
+      return
+    }
+    this.stepSqueeze()
+    for (const event of this.round.step()) this.react(event)
+    this.syncClock()
+  }
+
+  private stepSqueeze() {
+    if (!this.holding || this.squeeze >= 1) return
+    const before = squeezeStage(this.squeeze)
+    this.squeeze = Math.min(1, this.squeeze + STEP / GESTURE.squeezeSeconds)
+    if (squeezeStage(this.squeeze) === before) return
+    sound.squeeze(this.round.item)
+    vibrate(8)
+  }
+
+  private react(event: RoundEvent) {
+    const { round } = this
+    switch (event.type) {
+      case 'impact':
+        return sound.impact(event.kind, event.surface, event.speed)
+      case 'hit':
+        sound.hit()
+        vibrate(35)
+        return this.update({
+          score: round.score,
+          combo: round.combo,
+          lastHit: { id: round.hits, score: event.score },
+        })
+      case 'miss':
+        return this.update({ combo: round.combo })
+      case 'binMoved':
+        return sound.binMoved()
+      case 'knock':
+        sound.knock()
+        return vibrate(60)
+      case 'timeUp':
+        this.holding = false
+        sound.timeUp()
+        return this.update({ phase: round.phase })
+      case 'done':
+        return this.finish()
+    }
+  }
+
+  /** Clock-driven values change on their own, so compare instead of updating every step. */
+  private syncClock() {
+    const { secondsLeft, knocking, phase } = this.round
+    if (secondsLeft === this.view.secondsLeft && knocking === this.view.knocking) return
+    if (phase === 'playing' && secondsLeft !== this.view.secondsLeft && secondsLeft <= WARNING_SECONDS) sound.tick()
+    this.update({ secondsLeft, knocking })
+  }
+
+  private finish() {
+    const { round } = this
+    const newBest = round.score > this.best
+    if (newBest) {
+      this.best = round.score
+      saveBest(round.score)
+    }
+    this.bestThrow = findBestThrow(round.throws)
+    this.replay = this.bestThrow && new Replay(this.bestThrow)
+    this.screen = 'result'
+    this.update({
+      screen: this.screen,
+      phase: round.phase,
+      result: {
+        score: round.score,
+        best: this.best,
+        newBest,
+        hits: round.hits,
+        throws: round.throws.length,
+        bestStreak: round.bestStreak,
+        replayPoints: this.bestThrow?.score?.points,
+        outcome: this.challenge ? outcomeOf(round.score, this.challenge.score) : undefined,
+      },
+    })
+  }
+
+  private freshView(): View {
+    const { phase, secondsLeft, score, combo, knocking } = this.round
+    const rival = this.challenge ? { name: this.challenge.name, score: this.challenge.score } : undefined
+    return { screen: this.screen, rival, phase, secondsLeft, score, combo, knocking }
+  }
+
+  private update(change: Partial<View>) {
+    this.view = { ...this.view, ...change }
+    this.notify()
+  }
+
+  private notify() {
+    this.listeners.forEach((listener) => listener())
+  }
+}

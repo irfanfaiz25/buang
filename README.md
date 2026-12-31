@@ -1,0 +1,45 @@
+# Buang!
+
+First-person 3D trash-throwing game for the browser. See [docs/concept-v1.md](docs/concept-v1.md).
+
+Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. Models and sounds are placeholders.
+
+## Run
+
+```
+npm install
+npm run dev
+```
+
+Open the "Local" address on this computer, or the "Network" address on a phone on the same Wi-Fi.
+Add `?debug` to the address to see the numbers behind the last throw.
+
+`npm test` checks gestures, scoring, whole rounds, replays and challenge links, and measures hit rates for simulated imperfect players.
+`npm run build` type-checks and builds to `dist`.
+
+## Where things are
+
+`src/game` has no drawing code, so tests can play whole rounds without a browser.
+
+| Path | Purpose |
+|---|---|
+| `src/game/config.ts` | Every number that shapes the game. Tune here. |
+| `src/game/gesture.ts` | Turns a finger or mouse flick into a throw |
+| `src/game/flight.ts`, `wind.ts` | Air drag, spin, aim assist and the fan |
+| `src/game/sim.ts` | Physics of the room; reports impacts, hits and misses |
+| `src/game/plan.ts` | Everything random in a round, decided by its seed |
+| `src/game/scoring.ts` | Points for a hit |
+| `src/game/round.ts` | Rules of a round: clock, combo, bin moves, event |
+| `src/game/replay.ts` | Finds the best throw and plays it again |
+| `src/game/challenge.ts` | What a challenge contains, name cleaning, who won |
+| `src/game/challenge-link.ts`, `base32.ts` | Turns a challenge into a link and safely back |
+| `src/game/storage.ts` | Best score and nickname on this device |
+| `src/game/game.ts` | Connects all of the above to input, sound and the interface |
+| `src/ui/` | 3D scene, interface and player-facing text |
+
+## Rules to keep
+
+- Inside a round, take randomness from `plan.ts` and time from physics ticks, never `Math.random()` or the clock. Replays, and later challenge links, depend on it.
+- Links already sent must keep working. When the "golden" test fails because of an intended change, raise `CHALLENGE_VERSION` in `challenge-link.ts` and update the test's values.
+- Everything in a link is untrusted. Validate it in `decodeChallenge`.
+- Call `dispose()` on a `Sim`, `Round` or `Replay` when done with it. Its physics memory is not cleaned up automatically.
