@@ -127,7 +127,7 @@ Accepted limits:
 | State | Zustand |
 | Sound | Howler.js |
 | Models | GLB with compressed meshes and textures |
-| Hosting | Static hosting, provider to be decided |
+| Hosting | Cloudflare Workers, static files only |
 
 - Gameplay randomness comes only from the round seed; the fan follows the physics tick, not the wall clock.
 - Replays re-run the recorded input. The same 2,400 throws gave identical results in the Chrome, Safari and Firefox engines on one computer. Real phones still need a check in step 5.
@@ -186,5 +186,5 @@ These are initial goals, not industry benchmarks. Measuring them needs a small p
 ## 15. Open decisions
 
 - Final name and domain
-- Hosting and analytics provider
+- Analytics provider
 - Whether assets are made in Blender, bought, or mixed

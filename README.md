@@ -17,6 +17,15 @@ Add `?debug` to the address to see the numbers behind the last throw.
 `npm test` checks gestures, scoring, whole rounds, replays and challenge links, and measures hit rates for simulated imperfect players.
 `npm run build` type-checks and builds to `dist`.
 
+## Deploy
+
+The test version runs at https://buang.fayniz.workers.dev as a Cloudflare Worker with static files only.
+
+`npm run deploy` runs the tests, builds, and publishes. It needs a Wrangler login (`npx wrangler login`).
+Pushing to GitHub does not publish by itself. `npx wrangler rollback` returns to the previous version.
+
+Challenge links point at the address they were sent from. When the game moves to another address, redirect the old one.
+
 ## Where things are
 
 `src/game` has no drawing code, so tests can play whole rounds without a browser.
