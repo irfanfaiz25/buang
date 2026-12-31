@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { readHash } from './game/challenge-link'
 import { Game } from './game/game'
 import { App } from './ui/App'
+import { AssetsProvider, loadAssets } from './ui/assets'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { strings } from './ui/strings'
 import './ui/style.css'
@@ -10,13 +11,15 @@ import './ui/style.css'
 const root = createRoot(document.getElementById('root')!)
 root.render(<p className="hint">{strings.loading}</p>)
 
-RAPIER.init()
-  .then(() => {
+Promise.all([loadAssets(), RAPIER.init()])
+  .then(([assets]) => {
     const link = readHash(location.hash)
     const game = new Game(link.type === 'challenge' ? link.challenge : null)
     root.render(
       <ErrorBoundary>
-        <App game={game} />
+        <AssetsProvider value={assets}>
+          <App game={game} />
+        </AssetsProvider>
       </ErrorBoundary>,
     )
   })

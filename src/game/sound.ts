@@ -62,8 +62,10 @@ export const sound = {
   throw: () => burst({ frequency: 900, seconds: 0.18, volume: 0.25 }),
   impact(kind: ItemKind, surface: Surface, speed: number) {
     const force = Math.min(speed / 6, 1)
+    if (surface === 'bed') return burst({ frequency: 240, seconds: 0.12, volume: force * 0.7 })
     if (kind === 'can') burst({ frequency: 2400, seconds: 0.16, volume: force * 0.5, ring: 14 })
     else burst({ frequency: kind === 'bag' ? 2600 : 1300, seconds: 0.07, volume: force * (kind === 'bag' ? 0.25 : 0.5) })
+    if (surface === 'furniture') burst({ frequency: 260, seconds: 0.1, volume: force * 0.6, ring: 4 })
     if (surface === 'bin') burst({ frequency: 420, seconds: 0.16, volume: force * 0.6 })
   },
   hit() {

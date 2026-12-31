@@ -84,6 +84,43 @@ export const ITEMS: Record<ItemKind, ItemSpec> = {
   },
 }
 
+/** A box in the room, from its lowest to its highest corner. */
+export interface Box {
+  x: readonly [number, number]
+  y: readonly [number, number]
+  z: readonly [number, number]
+}
+
+/**
+ * What trash can bounce off or land on. The 3D models are built around these same boxes
+ * (art/furniture.py), so run `npm run art -- room` after a change.
+ */
+export const FURNITURE = {
+  mattress: {
+    surface: 'bed',
+    parts: {
+      base: { x: [0.68, 1.6], y: [0, 0.16], z: [-3.35, -1.45] },
+      pillow: { x: [0.84, 1.44], y: [0.16, 0.25], z: [-3.28, -2.9] },
+    },
+  },
+  wardrobe: {
+    surface: 'furniture',
+    parts: { body: { x: [-1.6, -1.1], y: [0, 1.7], z: [-3.95, -3.05] } },
+  },
+  desk: {
+    surface: 'furniture',
+    parts: {
+      top: { x: [0.76, 1.58], y: [0.71, 0.74], z: [-4.7, -4.2] },
+      left: { x: [0.78, 0.81], y: [0, 0.71], z: [-4.68, -4.23] },
+      right: { x: [1.53, 1.56], y: [0, 0.71], z: [-4.68, -4.23] },
+      drawer: { x: [0.81, 1.53], y: [0.58, 0.71], z: [-4.68, -4.24] },
+    },
+  },
+} as const satisfies Record<string, { surface: 'bed' | 'furniture'; parts: Record<string, Box> }>
+
+/** The door in the back wall. Flat enough to need no physics of its own. */
+export const DOOR = { x: [-1.06, -0.26], height: 2 } as const
+
 /** A standing fan by the left wall that sweeps across the throwing path. */
 export const FAN = {
   x: -1.35,

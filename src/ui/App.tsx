@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { useEffect, useSyncExternalStore } from 'react'
+import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
 import { unlockSound } from '../game/sound'
@@ -10,6 +11,7 @@ import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
 import { useThrowGesture } from './useThrowGesture'
 
+const EXPOSURE = 1.5
 const debug = new URLSearchParams(location.search).has('debug')
 
 export function App({ game }: { game: Game }) {
@@ -35,7 +37,11 @@ export function App({ game }: { game: Game }) {
   return (
     <>
       <div className="stage" {...gesture} onContextMenu={(e) => e.preventDefault()}>
-        <Canvas shadows="percentage" dpr={[1, 2]} camera={{ fov: CAMERA.fov, near: 0.05, far: 20 }}>
+        <Canvas
+          dpr={[1, 2]}
+          gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: EXPOSURE }}
+          camera={{ fov: CAMERA.fov, near: 0.05, far: 20 }}
+        >
           <Scene game={game} />
         </Canvas>
       </div>

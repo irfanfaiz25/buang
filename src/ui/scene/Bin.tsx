@@ -1,15 +1,18 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { DoubleSide, type Group } from 'three'
-import { BIN, BIN_SPOTS } from '../../game/config'
+import { MultiplyBlending, type Group } from 'three'
+import { BIN_SPOTS } from '../../game/config'
 import type { Game } from '../../game/game'
+import { useAssets } from '../assets'
 
 const POP_SECONDS = 0.25
+/** Floor area covered by the shadow picture, in metres. Matches SHADOW_SIZE in art/bin.py. */
+const SHADOW_SIZE = 1.4
 
 export function Bin({ game }: { game: Game }) {
+  const { bin, binShadow } = useAssets()
   const group = useRef<Group>(null)
   const shown = useRef({ spot: game.sim.spot, age: POP_SECONDS })
-  const { topRadius, bottomRadius, height } = BIN
 
   useFrame((_, delta) => {
     if (!group.current) return
@@ -25,17 +28,17 @@ export function Bin({ game }: { game: Game }) {
 
   return (
     <group ref={group}>
-      <mesh castShadow receiveShadow position-y={height / 2}>
-        <cylinderGeometry args={[topRadius, bottomRadius, height, 40, 1, true]} />
-        <meshStandardMaterial color="#2f6f73" roughness={0.6} side={DoubleSide} />
-      </mesh>
-      <mesh position-y={0.022} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[bottomRadius, 40]} />
-        <meshStandardMaterial color="#23474a" />
-      </mesh>
-      <mesh position-y={height} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[topRadius, 0.008, 10, 48]} />
-        <meshStandardMaterial color="#3f8a8e" roughness={0.5} />
+      <primitive object={bin} />
+      <mesh rotation-x={-Math.PI / 2} position-y={0.003} renderOrder={1}>
+        <planeGeometry args={[SHADOW_SIZE, SHADOW_SIZE]} />
+        <meshBasicMaterial
+          map={binShadow}
+          transparent
+          premultipliedAlpha
+          blending={MultiplyBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
       </mesh>
     </group>
   )

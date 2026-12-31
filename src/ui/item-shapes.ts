@@ -1,11 +1,12 @@
 import {
-  CylinderGeometry, DoubleSide, IcosahedronGeometry, LatheGeometry, MeshStandardMaterial, Vector2, Vector3,
+  CylinderGeometry, DoubleSide, LatheGeometry, MeshStandardMaterial, Vector2, Vector3,
   type BufferGeometry, type Material,
 } from 'three'
 import { ITEMS, SQUEEZE_STAGES, mix, squeezeStage, type ItemKind } from '../game/config'
+import type { Assets } from './assets'
 
-const stages = (build: (t: number, stage: number) => BufferGeometry) =>
-  Array.from({ length: SQUEEZE_STAGES }, (_, stage) => build(stage / (SQUEEZE_STAGES - 1), stage))
+const stages = (build: (t: number) => BufferGeometry) =>
+  Array.from({ length: SQUEEZE_STAGES }, (_, stage) => build(stage / (SQUEEZE_STAGES - 1)))
 
 /** Moves every vertex. Works from position only, so faces that share a corner stay joined. */
 function reshape(geometry: BufferGeometry, change: (v: Vector3) => void) {
@@ -25,32 +26,6 @@ function scatter(v: Vector3, salt: number) {
   const n = Math.sin(q(v.x) * 12.9898 + q(v.y) * 78.233 + q(v.z) * 37.719 + salt * 11.13) * 43758.5453
   return n - Math.floor(n)
 }
-
-/** Sharp folds: overlapping ridges. */
-function creases(v: Vector3, stage: number) {
-  const f = 1.6 + stage * 0.7
-  const ridge = (n: number) => Math.abs(Math.sin(n))
-  const a = ridge(f * (1.7 * v.x + 2.3 * v.y - 1.1 * v.z) + 0.6)
-  const b = ridge(f * (-2.1 * v.x + 0.9 * v.y + 2.6 * v.z) + 1.9)
-  const c = ridge(f * 2 * (1.3 * v.x - 1.9 * v.y + 1.5 * v.z) + 4.2)
-  return a * 0.45 + b * 0.35 + c * 0.2
-}
-
-/** Loosely balled to tightly crumpled. Unit radius. */
-const paper = stages((t, stage) => {
-  const depth = 0.55 - 0.27 * t
-  return reshape(new IcosahedronGeometry(1, stage < 2 ? 2 : 3), (v) => {
-    v.normalize()
-    const dent = 0.5 * creases(v, stage) + 0.5 * scatter(v, 1)
-    const shift = depth * 0.35
-    // Uneven facets make it read as folded paper instead of a golf ball.
-    v.set(
-      v.x + (scatter(v, 2) - 0.5) * shift,
-      v.y + (scatter(v, 3) - 0.5) * shift,
-      v.z + (scatter(v, 4) - 0.5) * shift,
-    ).normalize().multiplyScalar(1.08 - depth * dent)
-  })
-})
 
 /** Whole to crushed. Real size, because its proportions change. */
 const can = stages((t) => {
@@ -78,25 +53,29 @@ const bag = stages((t) => {
   })
 })
 
-const geometries: Record<ItemKind, BufferGeometry[]> = { paper, can, bag }
-
 const canEnd = new MeshStandardMaterial({ color: '#c9ccce', roughness: 0.35, metalness: 0.3 })
+/** Side, top, bottom. */
+const canMaterials = [
+  new MeshStandardMaterial({ color: '#c8402f', roughness: 0.35, metalness: 0.25, flatShading: true }),
+  canEnd,
+  canEnd,
+]
+const bagMaterial = new MeshStandardMaterial({ color: '#34343e', roughness: 0.3, flatShading: true, side: DoubleSide })
 
-export const itemMaterials: Record<ItemKind, Material | Material[]> = {
-  paper: new MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.95, flatShading: true }),
-  // Side, top, bottom.
-  can: [
-    new MeshStandardMaterial({ color: '#c8402f', roughness: 0.35, metalness: 0.25, flatShading: true }),
-    canEnd,
-    canEnd,
-  ],
-  bag: new MeshStandardMaterial({ color: '#34343e', roughness: 0.3, flatShading: true, side: DoubleSide }),
-}
-
-export const itemGeometry = (kind: ItemKind, squeeze: number) => geometries[kind][squeezeStage(squeeze)]
-
-/** Dents make paper look smaller than its physics radius; the bag's knot sticks out of it. */
+/** Paper is a little larger than its physics radius to make up for its dents. The can has its real size. */
 const VISUAL_SCALE: Record<ItemKind, number> = { paper: 1.12, can: 1, bag: 1 }
 
-export const itemScale = (kind: ItemKind, squeeze: number) =>
-  VISUAL_SCALE[kind] * (kind === 'can' ? 1 : mix(ITEMS[kind].radius, squeeze))
+export interface Look {
+  geometry: BufferGeometry
+  material: Material | Material[]
+  scale: number
+}
+
+/** What an item looks like at a given squeeze. */
+export function itemLook({ papers }: Assets, kind: ItemKind, squeeze: number): Look {
+  const stage = squeezeStage(squeeze)
+  const scale = VISUAL_SCALE[kind] * (kind === 'can' ? 1 : mix(ITEMS[kind].radius, squeeze))
+  if (kind === 'paper') return { geometry: papers[stage].geometry, material: papers[stage].material, scale }
+  if (kind === 'can') return { geometry: can[stage], material: canMaterials, scale }
+  return { geometry: bag[stage], material: bagMaterial, scale }
+}

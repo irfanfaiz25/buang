@@ -34,11 +34,11 @@ export function Fan({ game }: { game: Game }) {
 
   return (
     <group position={[FAN.x, 0, FAN.z]}>
-      <mesh castShadow position-y={FAN.y / 2}>
+      <mesh position-y={FAN.y / 2}>
         <cylinderGeometry args={[0.018, 0.018, FAN.y, 12]} />
         <meshStandardMaterial color="#6d6a66" />
       </mesh>
-      <mesh castShadow position-y={0.015}>
+      <mesh position-y={0.015}>
         <cylinderGeometry args={[0.17, 0.19, 0.03, 28]} />
         <meshStandardMaterial color="#6d6a66" />
       </mesh>
@@ -47,7 +47,7 @@ export function Fan({ game }: { game: Game }) {
           <cylinderGeometry args={[0.05, 0.06, 0.12, 16]} />
           <meshStandardMaterial color="#5c5955" />
         </mesh>
-        <mesh castShadow rotation-y={Math.PI / 2}>
+        <mesh rotation-y={Math.PI / 2}>
           <torusGeometry args={[HEAD, 0.009, 8, 36]} />
           <meshStandardMaterial color="#5c5955" />
         </mesh>

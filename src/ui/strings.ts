@@ -7,7 +7,7 @@ export const formatNumber = (value: number) => number.format(value)
 export const strings = {
   hint: 'Tahan untuk meremas, sentil ke atas untuk melempar',
   loading: 'Menyiapkan kamar…',
-  failed: 'Game tidak bisa dibuka di browser ini. Coba muat ulang, atau buka di Chrome atau Safari.',
+  failed: 'Game gagal dibuka. Cek internet lalu muat ulang, atau coba di Chrome atau Safari.',
   score: 'Skor',
   seconds: 'Detik',
   combo: 'Combo',

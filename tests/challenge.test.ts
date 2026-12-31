@@ -113,6 +113,10 @@ describe('challenge', () => {
     }
   })
 
+  it('refuses links from before the furniture', () => {
+    expect(readHash('#c=0400000500009c01001g0j001rgfjhr0001yggknchmxdt0').type).toBe('invalid')
+  })
+
   it('decides the winner', () => {
     expect([outcomeOf(3, 2), outcomeOf(2, 3), outcomeOf(2, 2)]).toEqual(['win', 'lose', 'tie'])
   })
@@ -129,7 +133,7 @@ describe('golden', () => {
     const best = toShared(findBestThrow(round.throws)!)
     const code = encodeChallenge({ seed: 5, name: 'Budi', score: round.score, best })
     round.dispose()
-    expect(code).toBe('0400000500009c01001g0j001rgfjhr0001yggknchmxdt0')
+    expect(code).toBe('0800000500009c01001g0j001rgfjhr0001yggknchmz3t8')
 
     const landings: string[] = []
     for (const kind of ['paper', 'can', 'bag'] as ItemKind[]) {
@@ -141,6 +145,6 @@ describe('golden', () => {
         }
       }
     }
-    expect(landings.join(' ')).toBe('0.55,-3.26 0.52,-3.55 0.50,-3.93 0.55,-3.26 0.49,-3.69 0.67,-3.64 0.55,-3.26 0.52,-3.55 0.51,-3.80 0.44,-3.96 0.51,-3.81 0.32,-4.32 0.44,-3.96 0.48,-3.70 -0.26,-4.38 0.45,-3.73 0.51,-3.81 0.10,-3.90 0.83,-2.43 0.66,-2.69 0.51,-2.98 0.83,-2.43 0.63,-2.74 0.43,-3.06 0.83,-2.43 0.66,-2.69 0.51,-2.98')
+    expect(landings.join(' ')).toBe('0.55,-3.26 0.52,-3.55 0.50,-3.93 0.55,-3.26 0.49,-3.69 0.67,-3.64 0.55,-3.26 0.52,-3.55 0.51,-3.80 0.44,-3.96 0.51,-3.81 0.32,-4.32 0.44,-3.96 0.48,-3.70 -0.42,-4.09 0.45,-3.71 0.51,-3.81 0.10,-3.90 0.24,-2.40 0.61,-2.67 0.51,-2.98 0.24,-2.40 0.61,-2.73 0.43,-3.06 0.24,-2.40 0.61,-2.67 0.51,-2.98')
   })
 })
