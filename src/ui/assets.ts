@@ -25,6 +25,9 @@ export interface HandModel {
 /** Everything made by the scripts in /art. */
 export interface Assets {
   room: Group
+  /** Parts of the room. The door turns around its own origin, the hinge. The hallway is only seen behind it. */
+  door: Object3D
+  hallway: Object3D
   /** Baked light for the room, on its second set of texture coordinates. */
   roomLight: Texture
   /** What the room looks like from its middle; lights and reflects in everything else. */
@@ -66,6 +69,8 @@ export async function unpackAssets(files: Files): Promise<Assets> {
   environment.mapping = EquirectangularReflectionMapping
   return {
     room: room.scene,
+    door: partNamed(room.scene, 'door'),
+    hallway: partNamed(room.scene, 'hallway'),
     roomLight,
     environment,
     bin: meshNamed(bin.scene, 'bin'),

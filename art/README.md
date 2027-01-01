@@ -14,9 +14,10 @@ The results in `src/assets` are committed, so building the game does not need Bl
 
 | Script | Makes | Contains |
 |---|---|---|
-| `room.py` | `room.glb`, `room-light.webp`, `room-env.hdr` | Walls, floor, ceiling, window, furniture; baked light; what objects reflect |
-| `furniture.py` | part of `room.glb` | Mattress, pillow, cloth wardrobe, desk and door. Used by `room.py` |
+| `room.py` | `room.glb`, `room-light.webp`, `room-env.hdr` | Walls, floor, ceiling, window, door, furniture, hallway; baked light; what objects reflect |
+| `furniture.py` | part of `room.glb` | Mattress, pillow, cloth wardrobe and desk. Used by `room.py` |
 | `props.py` | part of `room.glb` | Clothes on the door, rice cooker, calendar, sandals, things on the desk. Used by `room.py` |
+| `door.py` | part of `room.glb` | The door frame, and the door with its hinge. Used by `room.py` |
 | `fan.py` | `fan.glb` | Standing fan with a stand, a turning head and spinning blades |
 | `bin.py` | `bin.glb`, `bin-shadow.webp` | Bin with soft shading; the shadow on the floor around it |
 | `paper.py` | `paper.glb` | Four squeeze stages of a crumpled exercise-book page |
@@ -44,6 +45,12 @@ Trash bounces off the boxes in `FURNITURE`, and `furniture.py` and `props.py` bu
 Baked light ignores normal maps. Folds that must be visible belong in the shape or the color, as in `hanging_cloth`.
 
 All props share one picture with colors and patterns and two materials, so adding one costs no extra draw call. To add a prop: write a function in `props.py`, add it to `build`, and give it a box in `FURNITURE` if trash can hit it.
+
+## The door
+
+`door` in `room.glb` is one object with the clothes that hang on it, and its origin is the hinge. `src/ui/scene/Door.tsx` turns it. It opens into the hallway, so it never crosses the room. For the physics the back wall stays closed.
+
+Light is baked with the door closed, except in the hallway, which is baked with the door out of the way because nobody sees it otherwise. The game darkens the door a little as it opens.
 
 ## The hand
 

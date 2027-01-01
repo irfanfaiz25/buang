@@ -21,7 +21,14 @@ export function Room() {
   return <primitive object={room} />
 }
 
-function prepare({ room, roomLight }: Assets, anisotropy: number): Object3D {
+function prepare({ room, door, hallway, roomLight }: Assets, anisotropy: number): Object3D {
+  // The door shares its wood with the frame, but gets darker when it opens.
+  door.traverse((o) => {
+    if (o instanceof Mesh) o.material = o.material.clone()
+  })
+  const inHallway = new Set<Object3D>()
+  hallway.traverse((o) => inHallway.add(o))
+  hallway.visible = false
   room.traverse((object) => {
     if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) return
     const { material } = object
@@ -32,6 +39,10 @@ function prepare({ room, roomLight }: Assets, anisotropy: number): Object3D {
       object.material = new MeshStandardMaterial({
         color: '#e9f3ee', roughness: 0.12, transparent: true, opacity: 0.42, depthWrite: false,
       })
+    } else if (inHallway.has(object)) {
+      // Too dark and too far from the window to reflect anything.
+      const { map, color } = material
+      object.material = new MeshBasicMaterial({ map, color, lightMap: roomLight, lightMapIntensity: settings(object).lightScale * Math.PI })
     } else {
       const { lightScale, probe } = settings(object)
       applyRoomLight(material, roomLight, lightScale, new Vector3(...probe))
