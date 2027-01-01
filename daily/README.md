@@ -119,7 +119,7 @@ Only with the owner's approval:
 2. Done: `npx wrangler d1 execute buang-daily --remote --file daily/schema.sql`
 3. `openssl rand -hex 32 | npx wrangler secret put DAILY_SECRET`. Nobody needs to see it. Changing it later changes the round of that day and refuses its tokens.
 4. A key for the checker, the same at both places without showing it: `openssl rand -hex 32 | tee >(npx wrangler secret put CHECK_KEY) | gh secret set CHECK_KEY`
-5. Cloudflare dashboard, Zero Trust, Access controls: add a self-hosted application for `buang.my.id/admin` and `buang.my.id/admin/*`, with a new policy of its own that allows only the owner's email. Other projects of the account use the same team, so do not change its name, login methods, settings or their policies. Put the team's address and the application's AUD tag in `wrangler.jsonc`.
+5. Done: in the Cloudflare dashboard, Zero Trust, Access controls, the self-hosted application "Buang Admin" protects `buang.my.id/admin` and `buang.my.id/admin/*`. Its own policy "Buang Admin - owner only" allows only the owner's email. The team's address and the application's AUD tag are in `wrangler.jsonc`. Other projects of the account use the same team, so do not change its name, login methods, settings or their policies.
 6. Set `FIRST_DAY` in `src/game/daily.ts` to the day of release.
 7. `npm run deploy`, then open `/admin/` in a private window: it must ask who you are.
 8. `gh variable set CHECK_SCORES --body on`, run "Check scores" once by hand at GitHub, and look in the panel whether it ran.

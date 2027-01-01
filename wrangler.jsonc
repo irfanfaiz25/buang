@@ -15,8 +15,11 @@
     { "binding": "DAILY_DB", "database_name": "buang-daily", "database_id": "266514e2-e312-44ce-9eff-292d112acb2b" }
   ],
   // Who may open the admin panel is decided by Cloudflare Access. Neither value is secret.
-  // While they are empty nobody gets in: see "Going public" in daily/README.md.
-  "vars": { "ACCESS_TEAM": "", "ACCESS_AUD": "" },
+  // Without them nobody gets in: see "Going public" in daily/README.md.
+  "vars": {
+    "ACCESS_TEAM": "lunasin.cloudflareaccess.com",
+    "ACCESS_AUD": "05b5b67399394dd831e05afc2a550f4f3ac289cfde4c8bdc0bcc4f0c0f5d5dab"
+  },
   // Per visitor address and minute. Roomy, because phones on one mobile network share addresses.
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } },
