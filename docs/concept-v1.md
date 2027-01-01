@@ -142,7 +142,15 @@ Accepted limits:
 | Draw calls | Under 100 |
 | Triangles in view | Under 150,000 |
 
-All light is baked, and moving items get soft shadow spots instead of real shadows. If the frame rate drops, reduce resolution first, then turn off effects. Test inside the WhatsApp, Instagram and TikTok in-app browsers, since shared links often open there.
+All light is baked, and moving items get soft shadow spots instead of real shadows. Measured on a Galaxy A05 (weak graphics chip), one round each: 50 FPS with the full picture, 56 at 75% resolution, 60 at 75% without antialiasing. So the picture adapts (`src/ui/picture-quality.ts`):
+
+- It drops to 75%, never lower, only when the game stutters for about 8 seconds. Text and buttons stay sharp.
+- If that does not clearly help, the full picture comes back. This protects strong phones in battery saver mode.
+- The next round starts full again. After two rounds in which it helped, the phone starts with 75% and without antialiasing for a week, then it is judged again.
+
+Everything is drawn once behind the loading screen, also what is still hidden, and the physics throws once for nobody. Otherwise the first throw and the first visit of the ibu kos make the game stop for a moment.
+
+If more is ever needed, simplify the reflections next. Test inside the WhatsApp, Instagram and TikTok in-app browsers, since shared links often open there.
 
 ## 12. Assets
 

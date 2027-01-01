@@ -4,6 +4,7 @@ import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
 import { ChallengeIntro } from './ChallengeIntro'
+import { FpsTest } from './FpsTest'
 import { Hud } from './Hud'
 import { Logo } from './Logo'
 import { ResultPanel } from './ResultPanel'
@@ -11,15 +12,17 @@ import { SoundButton } from './SoundButton'
 import { FirstPicture } from './scene/FirstPicture'
 import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
+import { usePicture } from './usePicture'
 import { useThrowGesture } from './useThrowGesture'
 
 const EXPOSURE = 1.5
-const debug = new URLSearchParams(location.search).has('debug')
+const debug = new URLSearchParams(location.search).get('debug')
 
 export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const view = useSyncExternalStore(game.subscribe, game.getView)
   const gesture = useThrowGesture(game)
   const link = useChallengeLink(game)
+  const picture = usePicture(view)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -40,8 +43,8 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
     <>
       <div className="stage" {...gesture} onContextMenu={(e) => e.preventDefault()}>
         <Canvas
-          dpr={[1, 2]}
-          gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: EXPOSURE }}
+          dpr={picture.dpr}
+          gl={{ antialias: picture.antialias, toneMapping: ACESFilmicToneMapping, toneMappingExposure: EXPOSURE }}
           camera={{ fov: CAMERA.fov, near: 0.05, far: 20 }}
         >
           <Scene game={game} />
@@ -68,7 +71,8 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
         />
       )}
       <SoundButton />
-      {debug && <DebugInfo view={view} />}
+      {debug === 'fps' && <FpsTest view={view} />}
+      {debug === '' && <DebugInfo view={view} />}
     </>
   )
 }

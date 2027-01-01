@@ -12,7 +12,7 @@ npm run dev
 ```
 
 Open the "Local" address on this computer, or the "Network" address on a phone on the same Wi-Fi.
-Add `?debug` to the address to see the numbers behind the last throw.
+Add `?debug` to the address to see the numbers behind the last throw, or `?debug=fps` for the frame rate of every round, to check a real phone.
 
 `npm test` checks gestures, scoring, whole rounds, replays and challenge links, and measures hit rates for simulated imperfect players.
 `npm run stats` shows how many people played.
@@ -52,6 +52,8 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
 | `src/game/finale.ts` | When the last item gets slow motion. Only slows what is drawn, never the physics steps |
 | `src/ui/scene/HitBurst.tsx`, `src/ui/HitPopup.tsx` | What a hit looks like |
+| `src/ui/picture-quality.ts`, `usePicture.ts` | When a weak phone gets a lighter picture |
+| `src/ui/scene/draw-everything.ts` | Prepares everything for drawing behind the loading screen |
 | `src/audio/sound.ts` | What everything sounds like and how loud. Tune here |
 | `src/audio/mixer.ts`, `sprite.ts` | Loads and plays the recordings, and brings the sound back after an interruption |
 | `sound/` | Recordings and the script that cuts them, see [sound/README.md](sound/README.md) |

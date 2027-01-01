@@ -20,6 +20,9 @@ function write(key: string, value: string) {
 const BEST = 'buang.best.v1'
 const NAME = 'buang.name.v1'
 const MUTED = 'buang.muted.v1'
+const PICTURE = 'buang.picture.v1'
+/** After this the device is judged again: it may only have been busy or hot (ms). */
+const PICTURE_LASTS = 7 * 24 * 60 * 60 * 1000
 
 export function loadBest(): number {
   const value = Number(read(BEST))
@@ -32,3 +35,11 @@ export const saveMuted = (muted: boolean) => write(MUTED, muted ? 'yes' : 'no')
 
 export const loadName = () => cleanName(read(NAME) ?? '')
 export const saveName = (name: string) => write(NAME, cleanName(name))
+
+/** Rounds in which a lighter picture helped this device, see src/ui/picture-quality.ts. */
+export function loadPictureProof(now = Date.now()): number {
+  const [proof, since] = (read(PICTURE) ?? '').split('@').map(Number)
+  const age = now - since
+  return Number.isSafeInteger(proof) && proof > 0 && age >= 0 && age < PICTURE_LASTS ? proof : 0
+}
+export const savePictureProof = (proof: number, now = Date.now()) => write(PICTURE, `${proof}@${now}`)
