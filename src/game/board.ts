@@ -6,6 +6,17 @@ export interface Board {
   top: BoardEntry[]
   /** How many players have a score in [step * STEP, step * STEP + STEP), for steps that have any. */
   steps: [step: number, players: number][]
+  /** The first of the list, once that score was checked. */
+  leader: Champion | null
+  /** Who won the day before. Null until that list is final and its first score was checked. */
+  yesterday: Champion | null
+}
+
+export interface Champion {
+  name: string
+  score: number
+  /** Their best throw as a challenge code (challenge-link.ts). Null when it cannot be shown alone. */
+  best: string | null
 }
 
 export interface BoardEntry {

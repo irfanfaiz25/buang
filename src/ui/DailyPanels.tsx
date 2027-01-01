@@ -53,7 +53,7 @@ interface ScreenProps {
   result?: Result
   onFreePlay: () => void
   /** Missing when there is nothing to film or this browser cannot. */
-  onVideo?: () => void
+  onVideo?: (rank?: string) => void
   videoProblem?: string
 }
 
@@ -75,7 +75,7 @@ export function DailyScreen({ game, daily, result, onFreePlay, onVideo, videoPro
       {result ? <Score daily={daily} result={result} /> : <Today daily={daily} />}
       {!!best && <Place game={game} daily={daily} online={online} place={place} />}
       {again}
-      {!!best && <ShareRow daily={daily} best={best} better={place?.better} primary={first} onVideo={onVideo} />}
+      {!!best && <ShareRow daily={daily} best={best} better={place?.better} primary={first} onVideo={onVideo && (() => onVideo(rankOf(place, result, best)))} />}
       {videoProblem && <p role="alert">{videoProblem}</p>}
       {(!result || left === 0) && <NextRound game={game} leave={!result} />}
       <div className="row">
@@ -90,6 +90,13 @@ export function DailyScreen({ game, daily, result, onFreePlay, onVideo, videoPro
 
 const placeOf = ({ name, best, token }: DailyView, { board, trouble }: BoardState): Standing | undefined =>
   board && !trouble && name !== null && best ? standing(board, idOf(token), best) : undefined
+
+/** For the video, which shows the score of this try: another one's place would not fit it. */
+function rankOf(place: Standing | undefined, result: Result | undefined, best: number): string | undefined {
+  if (!place || result?.score !== best) return undefined
+  if (place.exact) return strings.film.rank(place.rank)
+  return place.better ? strings.film.better(place.better) : undefined
+}
 
 function Today({ daily: { number, best, marks, streak } }: { daily: DailyView }) {
   return (
@@ -176,7 +183,8 @@ function Place({ game, daily, online, place }: PlaceProps) {
       ) : (
         place && board && (
           <>
-            <strong>{strings.board.place(place, board.players)}</strong>
+            {/* The list can be a minute old and not count this player yet. */}
+            <strong>{strings.board.place(place, Math.max(board.players, place.rank))}</strong>
             {!!place.better && <p>{strings.board.better(place.better)}</p>}
           </>
         )

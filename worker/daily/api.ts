@@ -7,6 +7,7 @@ import { fromGame, mayAsk, type Context, type Database, type Limit } from '../cl
 import { dayOf } from '../stats'
 import { forgetBoard, keepBoard, keptBoard } from './cache'
 import { answerChecker } from './check'
+import { isOpen } from './days'
 import { handOut, readTicket, type Ticket } from './secret'
 import { readSettings } from './settings'
 import { addScore, cleanUp, readBoard, removeScore } from './store'
@@ -20,8 +21,6 @@ export interface DailyEnv {
   CHECK_KEY?: string
 }
 
-/** A round that began before midnight still counts for that day, if it arrives this soon after (ms). */
-const GRACE = 10 * 60_000
 const MAX_BODY = MAX_LOG_LENGTH + 500
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
@@ -57,7 +56,7 @@ export async function answerDaily(request: Request, env: DailyEnv, context: Cont
       if (!ticket) return refuse('ticket')
       if (!isOpen(ticket.day, now)) return refuse('closed')
       if (method === 'PUT') return await takeScore(request, env, context, ticket, now)
-      const board = await removeScore(env.DAILY_DB, ticket.day, ticket.id)
+      const board = await removeScore(env.DAILY_DB, ticket.day, ticket.id, now)
       context.waitUntil(forgetBoard(request, ticket.day))
       return json(board)
     }
@@ -67,8 +66,6 @@ export async function answerDaily(request: Request, env: DailyEnv, context: Cont
     return refuse('unavailable')
   }
 }
-
-const isOpen = (day: string, now: number) => day === dayOf(now) || day === dayOf(now - GRACE)
 
 async function today(secret: string, now: number): Promise<DailyHandout> {
   return { round: await handOut(secret, dayOf(now), now), now, version: CHALLENGE_VERSION }
@@ -90,7 +87,7 @@ async function takeScore(request: Request, env: DailyEnv, context: Context, tick
   const { day, id } = ticket
   const added = await addScore(env.DAILY_DB, {
     day, id, name: cleanName(report.name), score: report.score, at: Math.floor(now / 1000), throws: report.throws, version: report.version,
-  })
+  }, now)
   if (!added) return refuse('full')
   context.waitUntil(keepBoard(request, added.board))
   if (added.firstOfDay) context.waitUntil(cleanUp(env.DAILY_DB, day).catch(console.error))
@@ -114,7 +111,7 @@ async function showBoard(request: Request, env: DailyEnv, context: Context, now:
   if (!isOpen(day, now)) return refuse('closed')
   const kept = await keptBoard(request, day)
   if (kept) return json(kept)
-  const [board, { listOpen }] = await Promise.all([readBoard(env.DAILY_DB, day), readSettings(env.DAILY_DB)])
+  const [board, { listOpen }] = await Promise.all([readBoard(env.DAILY_DB, day, now), readSettings(env.DAILY_DB)])
   if (!listOpen) return refuse('off')
   context.waitUntil(keepBoard(request, board))
   return json(board)

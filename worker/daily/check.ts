@@ -1,10 +1,11 @@
-import { CHALLENGE_VERSION } from '../../src/game/challenge-link'
+import { CHALLENGE_VERSION, decodeChallenge } from '../../src/game/challenge-link'
 import { isDay } from '../../src/game/daily'
 import type { Database } from '../cloudflare'
 import { dayOf } from '../stats'
+import { daysBefore } from './days'
 import { isSame, seedOf } from './secret'
 import { saveSetting } from './settings'
-import { daysBefore, readWaiting, verdictStatement, type Verdict, type WaitingScore } from './store'
+import { readWaiting, verdictStatement, type Verdict, type WaitingScore } from './store'
 
 /** Scores per answer. Stays far below what one request may ask of the database. */
 export const PER_ANSWER = 25
@@ -48,7 +49,9 @@ function readVerdicts(text: string): Verdict[] | null {
   try {
     const { verdicts } = JSON.parse(text) as { verdicts: Verdict[] }
     const valid = verdicts.length <= PER_ANSWER && verdicts.every(
-      ({ day, id, score, right }) => isDay(day) && typeof id === 'string' && Number.isSafeInteger(score) && typeof right === 'boolean',
+      ({ day, id, score, right, best }) =>
+        isDay(day) && typeof id === 'string' && Number.isSafeInteger(score) && typeof right === 'boolean' &&
+        (best === null || (typeof best === 'string' && decodeChallenge(best)?.best)),
     )
     return valid ? verdicts : null
   } catch {

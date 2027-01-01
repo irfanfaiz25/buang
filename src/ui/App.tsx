@@ -16,6 +16,7 @@ import { FirstPicture } from './scene/FirstPicture'
 import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
 import { canRecord } from './record-film'
+import { Watching } from './Watching'
 import { usePicture } from './usePicture'
 import { useThrowGesture } from './useThrowGesture'
 
@@ -29,6 +30,8 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const picture = usePicture(view)
   /** A video of the best throw covers everything else. */
   const [video, setVideo] = useState(false)
+  /** The player's place for the end card. Fixed when the recording starts. */
+  const [rank, setRank] = useState<string>()
   const [videoProblem, setVideoProblem] = useState<string>()
   const closeVideo = useCallback((problem?: string) => {
     setVideo(false)
@@ -55,7 +58,10 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   // The title shows until the first throw of the visit, then only between rounds.
   const started = useRef(false)
   if (view.phase !== 'ready') started.current = true
-  const onVideo = view.result?.replayed && canRecord() ? () => setVideo(true) : undefined
+  const onVideo = view.result?.replayed && canRecord() ? (place?: string) => {
+    setRank(place)
+    setVideo(true)
+  } : undefined
   const title = view.screen !== 'play' || (!started.current && !link.invalid)
 
   return (
@@ -70,7 +76,7 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           <FirstPicture onReady={onReady} />
         </Canvas>
       </div>
-      {title && !video && <Logo className={view.screen === 'play' ? '' : view.daily ? 'small crowded' : 'small'} />}
+      {title && !video && !view.watching && <Logo className={view.screen === 'play' ? '' : view.daily ? 'small crowded' : 'small'} />}
       {view.screen === 'intro' && view.rival && (
         <ChallengeIntro
           rival={view.rival}
@@ -79,9 +85,13 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           onFreePlay={link.leave}
         />
       )}
+      {view.watching && <Watching champion={view.watching} onBack={() => game.endWatching()} />}
       {view.screen === 'daily' &&
         (view.daily ? (
-          <DailyScreen game={game} daily={view.daily} onFreePlay={link.leave} />
+          // Stays there, so the player comes back to the same list.
+          <div hidden={!!view.watching}>
+            <DailyScreen game={game} daily={view.daily} onFreePlay={link.leave} />
+          </div>
         ) : (
           <DailyWaiting state={view.waiting ?? 'loading'} onRetry={() => void game.openDaily()} onFreePlay={link.leave} />
         ))}
@@ -89,7 +99,7 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
       {view.screen === 'play' && <Hud view={view} invalidLink={link.invalid} />}
       {view.screen === 'result' && view.result && (
         <>
-          <div hidden={video}>
+          <div hidden={video || !!view.watching}>
             {view.result.replayed && (
               <div className="banner">
                 <span>
@@ -113,14 +123,14 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
                 onAgain={() => game.restart()}
                 onFreePlay={link.leave}
                 createChallenge={(name) => game.createChallenge(name)}
-                onVideo={onVideo}
+                onVideo={onVideo && (() => onVideo())}
                 videoProblem={videoProblem}
                 daily={<DailyButton game={game} className="quiet daily-link" />}
               />
             )}
           </div>
           {video && view.result.replayed && (
-            <VideoMaker game={game} result={view.result} best={view.result.replayed} onClose={closeVideo} />
+            <VideoMaker game={game} result={view.result} best={view.result.replayed} rank={rank} onClose={closeVideo} />
           )}
         </>
       )}

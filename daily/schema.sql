@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS scores (
   version INTEGER NOT NULL,
   -- 0: not played again yet, 1: right, 2: wrong.
   checked INTEGER NOT NULL DEFAULT 0,
+  -- The best throw alone, as the checker found it, for everybody to watch. See encodeChallenge. Never the whole
+  -- round: somebody could send that again as their own.
+  best TEXT,
   -- 1: taken off the list by the owner.
   hidden INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, id)

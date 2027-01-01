@@ -26,7 +26,7 @@ All answers are JSON and are not kept by browsers. An error is `{ "error": "<rea
 | `DELETE /api/daily/score` | The list without this player's score |
 
 `PUT` and `DELETE` need `Authorization: Bearer <token>` and must come from the game's own page.
-The list is `{ day, players, top: [{ id, name, score, checked }], steps: [[step, players]] }`: the best 20, and how many players have a score in each step of 100 points. `checked` is 1 when the round was played again and the score is right. The game works out everybody else's place from those steps (`src/game/board.ts`).
+The list is `{ day, players, top: [{ id, name, score, checked }], steps: [[step, players]], leader, yesterday }`: the best 20, and how many players have a score in each step of 100 points. `checked` is 1 when the round was played again and the score is right. The game works out everybody else's place from those steps (`src/game/board.ts`). `leader` is the first of the list and `yesterday` who won the day before, each `{ name, score, best }` with their best throw, or null: see "Champions".
 
 | Status | Reason | Meaning |
 |---|---|---|
@@ -47,7 +47,7 @@ For the score checker, with `Authorization: Bearer <CHECK_KEY>`:
 | Request | Answer |
 |---|---|
 | `GET /api/daily/check` | `{ version, scores: [{ day, id, score, throws, seed }] }`: up to 25 that wait, yesterday first |
-| `POST /api/daily/check` with `{ verdicts: [{ day, id, score, right }] }` | `{ saved }`. Also sent without verdicts, to show that the checker ran |
+| `POST /api/daily/check` with `{ verdicts: [{ day, id, score, right, best }] }` | `{ saved }`. Also sent without verdicts, to show that the checker ran |
 
 For the admin panel, signed in through Cloudflare Access:
 
@@ -71,6 +71,15 @@ Honest players must never lose a score:
 GitHub only holds `CHECK_KEY`. With it somebody could mark scores, but not reach the database, the secret of the rounds or any other project. The log of a public repository can be read by everybody, so it only says how many were right.
 When the server cannot be reached, a run ends with a warning and the next one tries again. Other problems make it fail, and GitHub sends a mail.
 
+## Champions
+
+Everybody can watch the best throw of the leader and of yesterday's champion. The checker finds that throw while it plays the round, and the server keeps it as a challenge code.
+
+- Only a checked score makes a champion, and yesterday's only counts once its list is final, 10 minutes after midnight.
+- The server never gives out the other throws. With a whole round of today, somebody could send it again as their own.
+- When the best throw cannot be shown alone, for example because it bounced off other trash, the next best is used.
+- Hiding a player in the panel makes the next one champion.
+
 ## Admin panel
 
 `admin/` is a page of its own that players never download. It shows when the checker last ran, and lets the owner hide and restore players, block words and close the list.
@@ -90,7 +99,7 @@ When the server cannot be reached, a run ends with a warning and the next one tr
 
 ## What is stored
 
-Day, random id, name, score, the second it was reached, and the throws of that round, and whether the score was checked or hidden. No account, address, location or device. The id changes every day, so days cannot be linked. The address of a request only limits how often it can ask, and is not stored.
+Day, random id, name, score, the second it was reached, and the throws of that round, whether the score was checked or hidden, and the best throw. The name and score of a day's winner stay visible for one more day. No account, address, location or device. The id changes every day, so days cannot be linked. The address of a request only limits how often it can ask, and is not stored.
 
 After a week everything is removed except the best ten of each day, which stay for a month. The first score of a day starts this.
 

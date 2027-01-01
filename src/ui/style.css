@@ -71,6 +71,7 @@ body {
   background: var(--rust); color: #fff; font-size: 18px;
 }
 /* Just below the door, so it never hides her face. */
+.banner.high { top: calc(66px + env(safe-area-inset-top)); }
 .banner.visit { inset: 51% 16px auto; }
 .banner.visit span { font: 400 21px/1.3 var(--display); animation: pop-in 0.18s; }
 .banner .watching { background: var(--ink); }
@@ -184,6 +185,10 @@ body {
 .panel.board { max-height: calc(100% - 82px - env(safe-area-inset-top)); }
 .board > :not(ol) { flex: none; }
 .board ol { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; text-align: left; }
+.champion { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #f3c94f59; text-align: left; }
+.champion p { flex: 1; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.champion small { display: block; }
+.panel .champion button { flex: none; width: auto; padding: 0 14px; }
 .board li { display: grid; grid-template-columns: 2.6em 1fr auto; gap: 8px; padding: 7px 10px; border-radius: 10px; font-variant-numeric: tabular-nums; }
 .board li:nth-child(even) { background: #24211c0d; }
 /* Stays in sight while the others scroll. */

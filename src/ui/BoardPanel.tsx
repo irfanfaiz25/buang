@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { standing } from '../game/board'
+import { standing, type Champion } from '../game/board'
 import type { DailyView, Game } from '../game/game'
 import { MAX_NAME, nameProblem, suggestName, type NameProblem } from '../game/names'
 import { loadName, saveName } from '../game/storage'
@@ -22,6 +22,8 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
   const { number, name, best, token } = daily
   const [renaming, setRenaming] = useState(false)
   const [removal, setRemoval] = useState<boolean>()
+  const [unwatchable, setUnwatchable] = useState(false)
+  const watch = (champion: Champion) => setUnwatchable(!game.watch(champion))
   const id = idOf(token)
   const joined = name !== null && !!best
   const place = board && joined ? standing(board, id, best) : undefined
@@ -38,6 +40,21 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
           {(trouble === 'offline' || trouble === 'waiting') && <button onClick={retry}>{text.retry[trouble]}</button>}
         </>
       )}
+      {board?.yesterday && (
+        <div className="champion">
+          <p>
+            <small>
+              {text.champion} · {formatNumber(board.yesterday.score)}
+            </small>
+            <strong>👑 {board.yesterday.name}</strong>
+          </p>
+          {board.yesterday.best && (
+            <button aria-label={text.watchChampion(board.yesterday.name)} onClick={() => watch(board.yesterday!)}>
+              {text.watch}
+            </button>
+          )}
+        </div>
+      )}
       {board && board.top.length > 0 && (
         <ol>
           {board.top.map((entry, i) => (
@@ -46,6 +63,8 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
           {place && !place.exact && !trouble && <Row rank={`±${formatNumber(place.rank)}`} name={name!} score={best!} own />}
         </ol>
       )}
+      {board?.leader?.best && <button onClick={() => watch(board.leader!)}>{text.watchLeader}</button>}
+      {unwatchable && <p role="alert">{text.notWatchable}</p>}
       {removal !== undefined && <p role="status">{removal ? text.removed : text.notRemoved}</p>}
       {(renaming || nameRefused) && !!best && (
         <NameForm

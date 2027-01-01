@@ -78,6 +78,7 @@ Everybody gets the same round each day, which makes scores comparable. The leade
 - The server hands out the round, made from the day and a secret, so nobody can work out tomorrow's. It keeps the public list. See [daily/README.md](../daily/README.md).
 - A score is only sent after the player chose a name for the list. Better tries of that day then follow by themselves, and a score that could not be sent is sent later.
 - **Checked scores:** a GitHub Action plays the best 50 again about every 15 minutes, marks the right ones and takes made-up ones off the list. The owner has a panel to hide scores, block words and close the list.
+- **Champions:** the list shows who won yesterday, and plays the best throw of that player and of today's leader. Only that one throw is public, never a whole round. A video of the daily challenge ends with the player's place.
 - **Not public yet:** the database, the keys and the sign-in of the panel still have to be made at Cloudflare and GitHub.
 
 ### The hard part is cheating

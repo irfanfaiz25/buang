@@ -53,7 +53,7 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/main.ts`, `src/boot/` | Small first script: downloads everything and shows progress on the loading screen in `index.html` |
 | `src/game-start.tsx` | Starts the game once everything has arrived |
 | `src/ui/assets.ts` | Unpacks the downloaded models and textures |
-| `src/ui/DailyPanels.tsx`, `BoardPanel.tsx` | What the daily challenge looks like: button, start, result, sharing, the public list |
+| `src/ui/DailyPanels.tsx`, `BoardPanel.tsx`, `Watching.tsx` | What the daily challenge looks like: button, start, result, sharing, the public list, watching a champion |
 | `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
 | `src/game/finale.ts` | When the last item gets slow motion. Only slows what is drawn, never the physics steps |
 | `src/ui/scene/HitBurst.tsx`, `src/ui/HitPopup.tsx` | What a hit looks like |

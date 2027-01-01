@@ -1,8 +1,13 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readHash, dailyUrl } from '../src/game/challenge-link'
+import { readHash, dailyUrl, encodeChallenge } from '../src/game/challenge-link'
 import { finishTry, marksOf, mustSend, numberOf, parseRecord, recordFor, startTry, triesLeft, untilNextRound, type DailyRecord, type DailyRound } from '../src/game/daily'
 import type { DailyHandout } from '../src/game/daily-messages'
+import { toShared } from '../src/game/challenge'
+import { STEP } from '../src/game/config'
+import { findBestThrow } from '../src/game/replay'
+import { playLog } from '../src/game/round-log'
+import { SEEDS, play } from '../tools/same-score/rounds'
 import { Game } from '../src/game/game'
 import { loadDaily } from '../src/game/storage'
 import { strings } from '../src/ui/strings'
@@ -237,6 +242,47 @@ describe('playing it', () => {
     game.leaveBoard()
     expect(loadDaily()).toMatchObject({ name: null, sent: 0 })
   })
+  it('shows the best throw of somebody else, and then its own again', async () => {
+    const log = play(SEEDS[0])
+    const round = playLog(log)!
+    const best = encodeChallenge({ seed: log.seed, score: round.score, name: '', best: toShared(findBestThrow(round.throws)!) })
+    round.dispose()
+    const champion = { name: 'Juara', score: 900, best }
+    const game = await openDaily()
+    expect(game.replay).toBeNull()
+    expect(game.watch(champion)).toBe(true)
+    expect(game.view).toMatchObject({ screen: 'daily', watching: champion })
+    expect(game.sim).toBe(game.replay!.sim)
+    for (let frame = 0; frame < 600; frame++) game.frame(1 / 60)
+    game.endWatching()
+    expect(game.replay).toBeNull()
+    expect(game.view.watching).toBeUndefined()
+
+    for (const wrong of [null, 'nonsense', encodeChallenge({ seed: 1, score: 5, name: '', best: null })]) {
+      expect(game.watch({ ...champion, best: wrong })).toBe(false)
+    }
+    // Starting a try ends it, and nobody can watch during one.
+    game.watch(champion)
+    game.restart()
+    expect(game.view.watching).toBeUndefined()
+    expect(game.replay).toBeNull()
+    expect(game.watch(champion)).toBe(false)
+
+    // A round with hits, as the made-up player throws it.
+    const mine = play(game.round.seed).throws
+    while (game.view.screen === 'play') {
+      const due = mine.find(({ tick }) => tick === game.round.sim.tick)
+      if (due) game.round.throwItem(due)
+      game.frame(STEP)
+    }
+    const own = game.replay
+    expect(own).not.toBeNull()
+    game.watch(champion)
+    expect(game.replay).not.toBe(own)
+    game.endWatching()
+    expect(game.replay).toBe(own)
+  })
+
   // Last, because what could not be stored stays in memory.
   it('limits the tries when nothing can be stored', async () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('blocked') } })

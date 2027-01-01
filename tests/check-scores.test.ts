@@ -1,8 +1,10 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { checkScores } from '../daily/check-scores'
-import { CHALLENGE_VERSION } from '../src/game/challenge-link'
+import { toRecord } from '../src/game/challenge'
+import { CHALLENGE_VERSION, decodeChallenge } from '../src/game/challenge-link'
 import { encodeThrows } from '../src/game/log-code'
+import { landsHere } from '../src/game/replay'
 import { playLog } from '../src/game/round-log'
 import { play } from '../tools/same-score/rounds'
 import type { Work } from '../worker/daily/check'
@@ -55,6 +57,41 @@ it('goes on below made-up scores, and includes yesterday', async () => {
   expect(await checkScores(ask)).toEqual({ right: 1, wrong: 60 })
 }, 60_000)
 
+it('finds the throw of the champion to watch, and nothing else of the round', async () => {
+  const real = await honest()
+  const token = await server.player()
+  await server.send(token, { name: 'Jujur', ...real })
+  expect(await server.board()).toMatchObject({ leader: null, yesterday: null })
+  await checkScores(ask)
+  const { leader, yesterday } = await server.board()
+  expect(leader).toEqual({ name: 'Jujur', score: real.score, best: expect.any(String) })
+  expect(yesterday).toBeNull()
+  const challenge = decodeChallenge(leader!.best!)!
+  expect(challenge).toMatchObject({ name: '', score: real.score })
+  expect(landsHere(toRecord(challenge)!)).toBe(true)
+
+  // The list takes late scores for ten minutes, so there is no champion yet.
+  vi.setSystemTime(at('2027-01-06T00:09:00'))
+  expect(await server.board()).toMatchObject({ leader: null, yesterday: null })
+  vi.setSystemTime(at('2027-01-06T00:11:00'))
+  expect(await server.board()).toMatchObject({ leader: null, yesterday: leader })
+}, 60_000)
+
+it('names no champion before the first score was checked', async () => {
+  const token = await server.player()
+  await server.send(token, { score: 500 })
+  await server.send(await server.player(), { score: 400 })
+  server.sqlite.exec("UPDATE scores SET checked = 1, best = 'x' WHERE score = 400")
+  expect((await server.board()).leader).toBeNull()
+  server.sqlite.exec("UPDATE scores SET checked = 1, best = 'y' WHERE score = 500")
+  expect((await server.board()).leader).toMatchObject({ best: 'y' })
+  // A better score has another best throw.
+  expect((await server.send(token, { score: 510 })).body).toMatchObject({ leader: null })
+  expect(server.sqlite.prepare('SELECT best FROM scores WHERE score = 510').get()).toEqual({ best: null })
+  server.sqlite.exec('UPDATE scores SET hidden = 1 WHERE score = 510')
+  expect((await server.board()).leader).toMatchObject({ best: 'x' })
+})
+
 it('judges nobody when the rules differ', async () => {
   await server.send(await server.player())
   await expect(checkScores(async () => ({ ...((await ask()) as Work), version: CHALLENGE_VERSION + 1 }))).rejects.toThrow('Nothing was judged')
@@ -67,7 +104,7 @@ it('checks a better score again, and lets an honest one replace a made-up one', 
   const token = await server.player()
   const verdict = async (score: number, right: boolean) => {
     const { day, id } = ((await ask()) as Work).scores[0]
-    await ask({ method: 'POST', body: JSON.stringify({ verdicts: [{ day, id, score, right }] }) })
+    await ask({ method: 'POST', body: JSON.stringify({ verdicts: [{ day, id, score, right, best: null }] }) })
   }
   await server.send(token, { score: 500 })
   await verdict(500, true)
@@ -83,7 +120,7 @@ it('checks a better score again, and lets an honest one replace a made-up one', 
 
 it('opens only with its key', async () => {
   expect((await asChecker({}, 'a kex')).body).toEqual({ error: 'ticket' })
-  for (const body of ['', '{}', '{"verdicts":[{}]}', JSON.stringify({ verdicts: Array(26).fill({ day: '2027-01-05', id: 'a', score: 1, right: true }) })]) {
+  for (const body of ['', '{}', '{"verdicts":[{}]}', JSON.stringify({ verdicts: [{ day: '2027-01-05', id: 'a', score: 1, right: true, best: 'not a throw' }] }), JSON.stringify({ verdicts: Array(26).fill({ day: '2027-01-05', id: 'a', score: 1, right: true, best: null }) })]) {
     expect((await asChecker({ method: 'POST', body })).status, body).toBe(400)
   }
   expect((await asChecker({ method: 'PUT' })).status).toBe(405)

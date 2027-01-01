@@ -1,4 +1,6 @@
 import { cleanName, outcomeOf, toRecord, toShared, type Challenge, type Outcome } from './challenge'
+import type { Champion } from './board'
+import { decodeChallenge } from './challenge-link'
 import { dayOf } from '../../worker/stats'
 import { TRIES, finishTry, marksOf, numberOf, recordFor, startTry, triesLeft, type DailyRecord, type DailyRound } from './daily'
 import type { DailyHandout } from './daily-messages'
@@ -80,6 +82,8 @@ export interface View {
   lastHit?: LastHit
   lastThrow?: { flick: Flick; input: ThrowInput }
   result?: Result
+  /** Whose best throw plays, over the daily screens. */
+  watching?: Champion
 }
 
 const REPLAY_SPEED = 0.6
@@ -96,7 +100,6 @@ export class Game {
   alpha = 0
   /** How fast time passes on screen: 1 is normal, less is slow motion. */
   pace = 1
-  replay: Replay | null = null
   /** Plays instead of the replay while a video of it is made. */
   film: Film | null = null
   /** Stops the scene, for when something else is looked at. */
@@ -113,6 +116,10 @@ export class Game {
   private screen: Screen
   private best = loadBest()
   private bestThrow: ThrowRecord | null = null
+  /** The throw this screen shows by itself. */
+  private ownReplay: Replay | null = null
+  /** Somebody else's throw, shown instead for a while. */
+  private guestReplay: Replay | null = null
   private samples: Sample[] = []
   private accumulator = 0
   /** Real seconds of slow motion in this round. */
@@ -125,8 +132,13 @@ export class Game {
     this.challenge = challenge
     this.screen = challenge ? 'intro' : 'play'
     this.round = this.newRound()
-    this.replay = this.rivalReplay()
+    this.ownReplay = this.rivalReplay()
     this.view = this.freshView()
+  }
+
+  /** The throw that plays in a loop, if any. */
+  get replay() {
+    return this.guestReplay ?? this.ownReplay
   }
 
   /** The physics to draw: the film or replay when there is one. */
@@ -238,6 +250,27 @@ export class Game {
     this.replay?.restart()
   }
 
+  /** Shows the best throw of somebody on the list. False when this device cannot. */
+  watch(champion: Champion): boolean {
+    const challenge = champion.best ? decodeChallenge(champion.best) : null
+    const record = challenge && toRecord(challenge)
+    if (!this.view.daily || this.screen === 'play' || !record || !landsHere(record)) return false
+    this.endWatching()
+    this.guestReplay = new Replay(record)
+    this.accumulator = 0
+    this.update({ watching: champion })
+    return true
+  }
+
+  endWatching() {
+    if (!this.guestReplay) return
+    this.guestReplay.dispose()
+    this.guestReplay = null
+    this.accumulator = 0
+    this.ownReplay?.restart()
+    this.update({ watching: undefined })
+  }
+
   private newRound() {
     return new Round(this.challenge?.seed ?? this.daily?.seed ?? newSeed())
   }
@@ -254,11 +287,13 @@ export class Game {
     sound.endVisit()
     this.endFilm()
     this.still = false
-    this.replay?.dispose()
+    this.ownReplay?.dispose()
+    this.guestReplay?.dispose()
+    this.guestReplay = null
     this.round.dispose()
     this.screen = screen
     this.round = this.newRound()
-    this.replay = this.rivalReplay()
+    this.ownReplay = this.rivalReplay()
     this.bestThrow = null
     this.squeeze = 0
     this.holding = false
@@ -420,7 +455,7 @@ export class Game {
       saveBest(round.score)
     }
     this.bestThrow = findBestThrow(round.throws)
-    this.replay = this.bestThrow && new Replay(this.bestThrow)
+    this.ownReplay = this.bestThrow && new Replay(this.bestThrow)
     const improved = this.finishDaily()
     this.screen = 'result'
     this.pace = 1

@@ -31,6 +31,8 @@ export interface FilmFacts {
   /** Result of the whole round. */
   score: number
   newBest: boolean
+  /** The place on the public list, in words. */
+  rank?: string
 }
 
 /**
@@ -88,13 +90,15 @@ export class FilmPicture {
     hitExtras(score).forEach((extra, i) => this.chip(extra, 400 + i * 68, 38, INK, pop(sinceHit, 0.25 + i * 0.15)))
   }
 
-  private card(age: number, { score, newBest }: FilmFacts) {
+  private card(age: number, { score, newBest, rank }: FilmFacts) {
     this.cover(INK, 0.62 * part(age, 0, 0.3))
     this.sign(300, 540 * pop(age, 0.05))
     this.text(newBest ? strings.film.newBest : strings.film.score, 490, 54, PAPER, pop(age, 0.25))
     this.text(countUp(score, age, 0.3, 0.7), 620, 190, GOLD, pop(age, 0.3))
-    this.text(strings.film.dare, 790, 78, PAPER, pop(age, 0.75), -0.04)
-    this.chip(ADDRESS, 930, 60, TEAL, pop(age, 1))
+    if (rank) this.chip(rank, 770, 46, RUST, pop(age, 0.6))
+    const lower = rank ? 90 : 0
+    this.text(strings.film.dare, 790 + lower, 78, PAPER, pop(age, 0.75), -0.04)
+    this.chip(ADDRESS, 930 + lower, 60, TEAL, pop(age, 1))
   }
 
   private cover(color: string, strength: number) {
