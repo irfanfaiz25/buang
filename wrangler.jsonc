@@ -5,8 +5,8 @@
   "compatibility_date": "2026-12-17",
   "assets": {
     "directory": "./dist",
-    // Only this path runs the script. Without the 404 page, every wrong address would run it too.
-    "run_worker_first": ["/api/*"],
+    // Only these paths run the script. Without the 404 page, every wrong address would run it too.
+    "run_worker_first": ["/api/*", "/admin/api"],
     "not_found_handling": "404-page"
   },
   // Used by this game only. See stats/README.md and daily/README.md.
@@ -15,6 +15,9 @@
     // Not created yet. Until it is, publishing fails on purpose: see "Going public" in daily/README.md.
     { "binding": "DAILY_DB", "database_name": "buang-daily", "database_id": "not-created-yet" }
   ],
+  // Who may open the admin panel is decided by Cloudflare Access. Neither value is secret.
+  // While they are empty nobody gets in: see "Going public" in daily/README.md.
+  "vars": { "ACCESS_TEAM": "", "ACCESS_AUD": "" },
   // Per visitor address and minute. Roomy, because phones on one mobile network share addresses.
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } },

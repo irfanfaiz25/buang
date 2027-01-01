@@ -13,6 +13,8 @@ export interface BoardEntry {
   id: string
   name: string
   score: number
+  /** 1 when the round was played again and the score is right. */
+  checked: 0 | 1
 }
 
 export const TOP = 20

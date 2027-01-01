@@ -77,7 +77,8 @@ Everybody gets the same round each day, which makes scores comparable. The leade
 - The daily round cannot be sent as a friend's challenge: that link would allow endless practice.
 - The server hands out the round, made from the day and a secret, so nobody can work out tomorrow's. It keeps the public list. See [daily/README.md](../daily/README.md).
 - A score is only sent after the player chose a name for the list. Better tries of that day then follow by themselves, and a score that could not be sent is sent later.
-- **Not ready for the public:** nothing plays the rounds again yet to check the scores, and there is no admin page. Both come next.
+- **Checked scores:** a GitHub Action plays the best 50 again about every 15 minutes, marks the right ones and takes made-up ones off the list. The owner has a panel to hide scores, block words and close the list.
+- **Not public yet:** the database, the keys and the sign-in of the panel still have to be made at Cloudflare and GitHub.
 
 ### The hard part is cheating
 

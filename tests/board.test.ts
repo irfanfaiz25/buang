@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { standing, type Board } from '../src/game/board'
 import { decodeThrows, encodeThrows, highestScore, MAX_LOG_LENGTH } from '../src/game/log-code'
-import { MAX_NAME, nameProblem, suggestName } from '../src/game/names'
+import { MAX_NAME, nameProblem, suggestName, toBlocked } from '../src/game/names'
 import { createRandom } from '../src/game/random'
 import { playLog } from '../src/game/round-log'
 import { play } from '../tools/same-score/rounds'
@@ -53,10 +53,17 @@ describe('names', () => {
     for (const name of ['08123456789', '0812-345-678', 'a@b', 'www.judi', 'judi.com']) expect(nameProblem(name), name).toBe('private')
     for (const name of ['', '  ', 'ab', '...', '\u200b\u200b\u200b']) expect(nameProblem(name), name).toBe('short')
   })
+
+  it('refuses words the owner added, however they are written', () => {
+    const blocked = [toBlocked('Kampret')!, toBlocked('sapi')!]
+    for (const name of ['kampret', 'Si K4MPRET', 'kaampreett 2', 's a p i', 'Sapiku']) expect(nameProblem(name, blocked), name).toBe('rude')
+    expect(nameProblem('Kampus', blocked)).toBeNull()
+    for (const word of ['', 'ab', 'aaab', 'dua kata', '田中', 'x'.repeat(5), 'abcdefghijklmnopqrstu']) expect(toBlocked(word), word).toBeNull()
+  })
 })
 
 describe('standing', () => {
-  const top = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, name: 'x', score: 3000 - i * 50 }))
+  const top = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, name: 'x', score: 3000 - i * 50, checked: 0 as const }))
   const board: Board = { day: '2027-01-05', players: 101, top, steps: [[30, 1], [29, 2], [25, 17], [10, 11], [5, 70]] }
 
   it('reads the place from the list', () => {

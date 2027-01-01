@@ -16,6 +16,8 @@ export function fakeD1(schema: string) {
   const database: Database = {
     prepare,
     async batch(statements) {
+      // Like the free plan, for one request.
+      if (statements.length > 50) throw new Error('Too many statements')
       sqlite.exec('BEGIN')
       try {
         const results = statements.map((statement) => ({ results: (statement as ReturnType<typeof prepare>).all(), meta: { changes: 0 } }))

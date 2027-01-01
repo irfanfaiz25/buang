@@ -11,12 +11,19 @@ CREATE TABLE IF NOT EXISTS scores (
   at INTEGER NOT NULL,
   -- The throws of the round, to play it again and check the score. See src/game/log-code.ts.
   throws TEXT NOT NULL,
+  -- CHALLENGE_VERSION it was played with. Other rules can give another score.
+  version INTEGER NOT NULL,
+  -- 0: not played again yet, 1: right, 2: wrong.
+  checked INTEGER NOT NULL DEFAULT 0,
+  -- 1: taken off the list by the owner.
+  hidden INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, id)
 ) WITHOUT ROWID;
 
-CREATE INDEX IF NOT EXISTS ranking ON scores (day, score DESC, at);
+-- Only what the list shows, so made-up scores that were found do not slow it down.
+CREATE INDEX IF NOT EXISTS ranking ON scores (day, score DESC, at) WHERE hidden = 0 AND checked < 2;
 
--- How many players have a score in each step of 100 points, so a place never needs all scores.
+-- How many players on the list have a score in each step of 100 points, so a place never needs all scores.
 CREATE TABLE IF NOT EXISTS steps (
   day TEXT NOT NULL,
   step INTEGER NOT NULL,
@@ -30,20 +37,27 @@ CREATE TABLE IF NOT EXISTS days (
   received INTEGER NOT NULL
 ) WITHOUT ROWID;
 
-CREATE TRIGGER IF NOT EXISTS score_added AFTER INSERT ON scores
+-- What the owner chose in the admin panel, and when scores were last checked.
+CREATE TABLE IF NOT EXISTS settings (
+  name TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+) WITHOUT ROWID;
+
+CREATE TRIGGER IF NOT EXISTS score_added AFTER INSERT ON scores WHEN NEW.hidden = 0 AND NEW.checked < 2
 BEGIN
   INSERT INTO steps (day, step, players) VALUES (NEW.day, NEW.score / 100, 1)
   ON CONFLICT (day, step) DO UPDATE SET players = players + 1;
 END;
 
-CREATE TRIGGER IF NOT EXISTS score_improved AFTER UPDATE OF score ON scores WHEN NEW.score / 100 <> OLD.score / 100
+CREATE TRIGGER IF NOT EXISTS score_changed AFTER UPDATE OF score, checked, hidden ON scores
+WHEN NEW.score / 100 <> OLD.score / 100 OR (NEW.hidden = 0 AND NEW.checked < 2) <> (OLD.hidden = 0 AND OLD.checked < 2)
 BEGIN
-  UPDATE steps SET players = players - 1 WHERE day = OLD.day AND step = OLD.score / 100;
-  INSERT INTO steps (day, step, players) VALUES (NEW.day, NEW.score / 100, 1)
+  UPDATE steps SET players = players - 1 WHERE day = OLD.day AND step = OLD.score / 100 AND OLD.hidden = 0 AND OLD.checked < 2;
+  INSERT INTO steps (day, step, players) SELECT NEW.day, NEW.score / 100, 1 WHERE NEW.hidden = 0 AND NEW.checked < 2
   ON CONFLICT (day, step) DO UPDATE SET players = players + 1;
 END;
 
-CREATE TRIGGER IF NOT EXISTS score_removed AFTER DELETE ON scores
+CREATE TRIGGER IF NOT EXISTS score_removed AFTER DELETE ON scores WHEN OLD.hidden = 0 AND OLD.checked < 2
 BEGIN
   UPDATE steps SET players = players - 1 WHERE day = OLD.day AND step = OLD.score / 100;
 END;

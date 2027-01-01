@@ -9,7 +9,7 @@ import { DailyProblem, getBoard, removeScore, sendScore } from './daily-client'
  * waiting: the score could not be sent yet, and will be later
  * the others: trying again does not help today
  */
-export type Trouble = 'offline' | 'waiting' | 'closed' | 'full' | 'outdated' | 'refused'
+export type Trouble = 'offline' | 'waiting' | 'closed' | 'full' | 'off' | 'outdated' | 'refused'
 
 export interface BoardState {
   board?: Board
@@ -22,7 +22,7 @@ export interface BoardState {
   remove: () => Promise<boolean>
 }
 
-const FINAL: readonly string[] = ['closed', 'full', 'outdated']
+const FINAL: readonly string[] = ['closed', 'full', 'off', 'outdated']
 
 /**
  * Keeps the player's best score on the list once they chose to be there, and fetches the list for

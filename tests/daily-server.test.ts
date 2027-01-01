@@ -1,44 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Board } from '../src/game/board'
 import { CHALLENGE_VERSION } from '../src/game/challenge-link'
-import type { DailyHandout } from '../src/game/daily-messages'
-import { encodeThrows } from '../src/game/log-code'
 import { readTicket } from '../worker/daily/secret'
 import { MAX_RECEIVED, cleanUp } from '../worker/daily/store'
-import worker from '../worker/index'
-import { fakeD1 } from './fake-d1'
-
-const HOST = 'https://game.test'
-const at = (time: string) => Date.parse(`${time}+07:00`)
-const throws = encodeThrows([{ tick: 0, speed: 4, yaw: 0, spin: 0, squeeze: 1 }, { tick: 60, speed: 4, yaw: 0, spin: 0, squeeze: 1 }])
-
-function createServer() {
-  const { database, sqlite } = fakeD1('daily/schema.sql')
-  const state = { allowed: true }
-  const after: Promise<unknown>[] = []
-  const limit = { limit: async () => ({ success: state.allowed }) }
-  const env = { DB: database, LIMIT: limit, DAILY_DB: database, DAILY_LIMIT: limit, DAILY_SECRET: 'a secret' as string | undefined }
-  const ask = async (path: string, init: RequestInit = {}) => {
-    const answer = await worker.fetch(new Request(HOST + path, init), env, { waitUntil: (work) => void after.push(work) })
-    await Promise.all(after)
-    return { status: answer.status, body: (await answer.json()) as unknown }
-  }
-  const getRound = async () => (await ask('/api/daily')).body as DailyHandout
-  const send = (token: string, report: object = {}, { method = 'PUT', origin = HOST } = {}) =>
-    ask('/api/daily/score', {
-      method,
-      headers: { origin, authorization: `Bearer ${token}` },
-      body: method === 'PUT' ? JSON.stringify({ version: CHALLENGE_VERSION, name: 'Ani', score: 500, throws, ...report }) : undefined,
-    })
-  /** Somebody who has had the round long enough to have played it. */
-  const player = async () => {
-    const { token } = (await getRound()).round
-    vi.setSystemTime(Date.now() + 60_000)
-    return token
-  }
-  const board = async (day = '') => (await ask(`/api/daily/board${day && `?day=${day}`}`)).body as Board
-  return { ask, getRound, send, player, board, env, state, sqlite, database }
-}
+import { at, createServer } from './fake-server'
 
 let server: ReturnType<typeof createServer>
 beforeEach(() => {
@@ -97,7 +61,7 @@ describe('the list', () => {
     expect(board).toMatchObject({ day: '2027-01-05', players: 3, steps: [[9, 1], [5, 2]] })
     expect(board.top.map(({ name, score }) => [name, score])).toEqual([['Budi', 900], ['Ani', 500], ['Citra', 500]])
     expect(tokens[1]).toContain(board.top[0].id)
-    expect(Object.keys(board.top[0])).toEqual(['id', 'name', 'score'])
+    expect(Object.keys(board.top[0])).toEqual(['id', 'name', 'score', 'checked'])
   })
 
   it('has each player once, with the best score and the last name', async () => {
@@ -175,13 +139,17 @@ describe('what it refuses', () => {
 })
 
 it('cleans up with the first score of a day: all after a week, the best ten after a month', async () => {
-  const insert = server.sqlite.prepare('INSERT INTO scores (day, id, name, score, at, throws) VALUES (?, ?, ?, ?, 0, ?)')
+  const insert = server.sqlite.prepare('INSERT INTO scores (day, id, name, score, at, throws, version, checked, hidden) VALUES (?, ?, ?, ?, 0, ?, 3, ?, ?)')
   for (const day of ['2026-12-05', '2026-12-20', '2026-12-29', '2026-12-30']) {
-    for (let i = 0; i < 12; i++) insert.run(day, `p${i}`, 'x', i * 100, '0')
+    for (let i = 0; i < 12; i++) insert.run(day, `p${i}`, 'x', i * 100, '0', 0, 0)
+    // Off the list, so never among the best ten.
+    insert.run(day, 'wrong', 'x', 9000, '0', 2, 0)
+    insert.run(day, 'hidden', 'x', 8000, '0', 1, 1)
   }
   await server.send(await server.player())
   const count = (sql: string) => Object.fromEntries(server.sqlite.prepare(sql).all().map((row) => Object.values(row)))
-  expect(count('SELECT day, count(*) FROM scores GROUP BY day')).toEqual({ '2026-12-20': 10, '2026-12-29': 10, '2026-12-30': 12, '2027-01-05': 1 })
+  expect(count('SELECT day, count(*) FROM scores GROUP BY day')).toEqual({ '2026-12-20': 10, '2026-12-29': 10, '2026-12-30': 14, '2027-01-05': 1 })
+  expect(count('SELECT day, max(score) FROM scores GROUP BY day')).toMatchObject({ '2026-12-29': 1100 })
   expect(count('SELECT day, min(score) FROM scores GROUP BY day')).toMatchObject({ '2026-12-29': 200 })
   expect(Object.keys(count('SELECT day, count(*) FROM steps GROUP BY day'))).toEqual(['2026-12-30', '2027-01-05'])
   await cleanUp(server.database, '2027-01-05')

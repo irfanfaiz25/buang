@@ -14,6 +14,12 @@
 /assets/*.hdr
   Content-Type: application/x-protobuf
 
+# Only the owner uses this page. Nobody can put it inside another one.
+/admin/*
+  Cache-Control: no-store, no-transform
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Robots-Tag: noindex
+
 # Keeps Cloudflare from adding its own visitor script to the page. The game counts visits itself, see stats/README.md.
 /
   Cache-Control: public, max-age=0, must-revalidate, no-transform

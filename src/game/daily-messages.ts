@@ -26,7 +26,8 @@ export interface ScoreReport {
  * name: not allowed on the list
  * busy: too many requests from one address
  * full: no more scores today
+ * off: the owner closed the list for now
  * unavailable: the server or its database does not work
  */
 export type DailyError =
-  | 'invalid' | 'ticket' | 'origin' | 'missing' | 'method' | 'outdated' | 'closed' | 'name' | 'busy' | 'full' | 'unavailable'
+  | 'invalid' | 'ticket' | 'origin' | 'missing' | 'method' | 'outdated' | 'closed' | 'name' | 'busy' | 'full' | 'off' | 'unavailable'

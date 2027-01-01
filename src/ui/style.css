@@ -190,6 +190,8 @@ body {
 .board li.own { position: sticky; top: 0; bottom: 0; background: var(--teal); color: #fff; }
 .board li span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
 .board li small { font-weight: 500; }
+.board .checked { color: var(--teal); }
+.board .own .checked { color: inherit; }
 .share textarea {
   width: 100%; padding: 10px 14px; border: 2px solid #b9b2a5; border-radius: 14px; background: #fff; color: inherit;
   font: 500 16px/1.35 system-ui, sans-serif; resize: none; user-select: text; -webkit-user-select: text;

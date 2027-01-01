@@ -2,7 +2,7 @@
 // `npm run dev` passes everything under /api on to it.
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -11,7 +11,13 @@ const wrangler = (...args) => {
   if (status) process.exit(status)
 }
 
-if (!existsSync(`${root}.dev.vars`)) writeFileSync(`${root}.dev.vars`, `DAILY_SECRET=${randomBytes(32).toString('hex')}\n`, { mode: 0o600 })
+// Values for this computer only. Git ignores the file, and what is there already stays.
+const vars = `${root}.dev.vars`
+const random = () => randomBytes(32).toString('hex')
+const present = existsSync(vars) ? readFileSync(vars, 'utf8') : ''
+for (const [name, value] of [['DAILY_SECRET', random()], ['CHECK_KEY', random()], ['ADMIN_WITHOUT_SIGN_IN', 'yes'], ['ACCESS_TEAM', '']]) {
+  if (!new RegExp(`^${name}=`, 'm').test(present)) appendFileSync(vars, `${name}=${value}\n`, { mode: 0o600 })
+}
 // Wrangler wants the folder of the built game, also when only the server is used.
 mkdirSync(`${root}dist`, { recursive: true })
 wrangler('d1', 'execute', 'buang-stats', '--local', '--file', 'stats/schema.sql')

@@ -1,0 +1,32 @@
+# Plays the best scores of the daily challenge again and takes made-up ones off the list.
+# Does nothing until the repository variable CHECK_SCORES is "on", see daily/README.md.
+# GitHub stops this by itself after 60 days without a change in the repository.
+name: Check scores
+
+on:
+  schedule:
+    # Not at the full hour, when GitHub is busiest.
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+concurrency: check-scores
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: vars.CHECK_SCORES == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node daily/check.mjs
+        env:
+          CHECK_KEY: ${{ secrets.CHECK_KEY }}

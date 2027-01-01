@@ -21,7 +21,7 @@ Add `?debug` to the address to see the numbers behind the last throw, or `?debug
 
 ## Deploy
 
-The game runs at https://buang.my.id as a Cloudflare Worker made of static files, plus one small script that counts visits.
+The game runs at https://buang.my.id as a Cloudflare Worker made of static files, plus one small script that counts visits and runs the daily challenge.
 
 `npm run deploy` runs the tests, builds, and publishes. It needs a Wrangler login (`npx wrangler login`).
 Pushing to GitHub does not publish by itself. `npx wrangler rollback` returns to the previous version.
@@ -67,7 +67,9 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/game/board.ts`, `names.ts`, `log-code.ts` | Places on the public list, names allowed on it, and a round's throws as text. Used by the game and the server |
 | `src/online/` | What the game asks the server for the daily challenge, and sending a score later when there is no connection |
 | `worker/stats*.ts`, `stats/` | Anonymous daily visitor numbers, see [stats/README.md](stats/README.md) |
-| `worker/daily/`, `daily/` | The round of the day and its public list, see [daily/README.md](daily/README.md) |
+| `worker/daily/`, `daily/` | The round of the day, its public list and the check of its scores, see [daily/README.md](daily/README.md) |
+| `admin/`, `worker/admin/` | The owner's panel: hide scores, block words, close the list |
+| `.github/workflows/` | Runs the tests for every pull request, and the score checker every 15 minutes |
 | `art/` | Blender scripts that build those assets, see [art/README.md](art/README.md) |
 
 ## Rules to keep

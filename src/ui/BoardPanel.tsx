@@ -41,7 +41,7 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
       {board && board.top.length > 0 && (
         <ol>
           {board.top.map((entry, i) => (
-            <Row key={entry.id} rank={String(i + 1)} name={entry.name} score={entry.score} own={joined && entry.id === id} />
+            <Row key={entry.id} rank={String(i + 1)} name={entry.name} score={entry.score} own={joined && entry.id === id} checked={entry.checked === 1} />
           ))}
           {place && !place.exact && !trouble && <Row rank={`±${formatNumber(place.rank)}`} name={name!} score={best!} own />}
         </ol>
@@ -76,13 +76,18 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
   )
 }
 
-function Row({ rank, name, score, own }: { rank: string; name: string; score: number; own: boolean }) {
+function Row({ rank, name, score, own, checked = false }: { rank: string; name: string; score: number; own: boolean; checked?: boolean }) {
   return (
     <li className={own ? 'own' : ''} aria-current={own || undefined}>
       <span>{rank}</span>
       <span>
         {name}
         {own && <small> ({text.you})</small>}
+        {checked && (
+          <span className="checked" role="img" aria-label={text.checked} title={text.checked}>
+            {' ✓'}
+          </span>
+        )}
       </span>
       <span>{formatNumber(score)}</span>
     </li>

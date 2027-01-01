@@ -35,12 +35,15 @@ const physicsAsFile: Plugin = {
   },
 }
 
+const toServer = { target: 'http://localhost:8787', changeOrigin: false }
+
 export default defineConfig({
   plugins: [react(), physicsAsFile],
   define: { __FILE_SIZES__: JSON.stringify(sizes) },
   // Listen on the local network so a phone on the same Wi-Fi can open the game.
   // `npm run server` answers the addresses under /api, see daily/README.md.
-  server: { host: true, proxy: { '/api': { target: 'http://localhost:8787', changeOrigin: false } } },
+  server: { host: true, proxy: { '/api': toServer, '/admin/api': toServer } },
   preview: { host: true },
-  build: { chunkSizeWarningLimit: 1500 },
+  // The admin panel is a page of its own: players never download any of it.
+  build: { chunkSizeWarningLimit: 1500, rolldownOptions: { input: ['index.html', 'admin/index.html'] } },
 })
