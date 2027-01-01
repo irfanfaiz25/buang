@@ -1,5 +1,7 @@
 import type { Outcome } from '../game/challenge'
+import type { Standing } from '../game/board'
 import { TRIES } from '../game/daily'
+import { MAX_NAME, MIN_NAME, type NameProblem } from '../game/names'
 
 const number = new Intl.NumberFormat('id-ID')
 export const formatNumber = (value: number) => number.format(value)
@@ -92,15 +94,58 @@ export const strings = {
     share: 'Bagikan hasil',
     copied: 'Hasil disalin. Tempel di chat temanmu.',
     copyManually: 'Salin teks ini, lalu kirim ke temanmu:',
-    message: (number: number, score: number, marks: string, days: number, url: string) =>
+    message: (number: number, score: number, marks: string, days: number, url: string, better?: number) =>
       [
         `Buang! #${number} – ${formatNumber(score)}`,
         marksGrid(marks),
         ...(days > 1 ? [`🔥 ${days} hari beruntun`] : []),
-        'Bisa ngalahin?',
+        better ? `Lebih jago dari ${better}% pemain. Bisa ngalahin?` : 'Bisa ngalahin?',
         url,
       ].join('\n'),
   },
+
+  board: {
+    title: (number: number) => `Papan Skor #${number}`,
+    open: 'Papan skor',
+    joinAs: 'Nama di papan skor',
+    join: 'Masuk',
+    save: 'Simpan',
+    privacy: 'Dilihat semua orang, pakai julukan ya.',
+    problem: {
+      short: `Namanya ${MIN_NAME} sampai ${MAX_NAME} karakter ya.`,
+      rude: 'Nama itu tidak bisa dipakai. Coba yang lain ya.',
+      private: 'Jangan pakai nomor HP, email, atau alamat situs ya.',
+    } satisfies Record<NameProblem, string>,
+    place: ({ rank, exact }: Standing, players: number) =>
+      `${exact ? 'Posisi' : 'Sekitar posisi'} #${formatNumber(rank)} dari ${formatNumber(players)} pemain`,
+    better: (share: number) => `Lebih jago dari ${share}% pemain!`,
+    players: (players: number) => `${formatNumber(players)} pemain hari ini`,
+    empty: 'Belum ada skor. Jadi yang pertama!',
+    you: 'kamu',
+    rename: 'Ganti nama',
+    remove: 'Hapus skorku',
+    removed: 'Skormu sudah dihapus dari papan.',
+    notRemoved: 'Belum terhapus. Cek internetmu lalu coba lagi.',
+    sending: 'Mengirim skor…',
+    loading: 'Mengambil papan skor…',
+    /** Not "Coba lagi": that button starts another try. */
+    retry: { waiting: 'Kirim sekarang', offline: 'Muat lagi' },
+    /** Why the list or the own score is not there. */
+    trouble: {
+      offline: 'Papan skor belum bisa dibuka. Cek internetmu ya.',
+      waiting: 'Skormu aman, tapi belum terkirim. Dikirim lagi saat internet kembali.',
+      closed: 'Papan skor hari itu sudah ditutup.',
+      full: 'Papan skor hari ini sudah penuh. Coba lagi besok ya.',
+      outdated: 'Ada versi baru. Muat ulang halaman ini dulu ya.',
+      refused: 'Skor ini tidak bisa masuk papan.',
+    },
+  },
+  dailyWaiting: {
+    loading: 'Mengambil ronde hari ini…',
+    failed: 'Ronde hari ini belum bisa diambil. Cek internetmu lalu coba lagi.',
+    outdated: 'Ada versi baru. Muat ulang halaman ini dulu ya.',
+  },
+  reload: 'Muat ulang',
 
   nameLabel: 'Nama kamu (boleh kosong)',
   namePlaceholder: 'Nama kamu',

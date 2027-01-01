@@ -4,7 +4,7 @@ import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
 import { ChallengeIntro } from './ChallengeIntro'
-import { DailyButton, DailyIntro, DailyResult } from './DailyPanels'
+import { DailyButton, DailyScreen, DailyWaiting } from './DailyPanels'
 import { FpsTest } from './FpsTest'
 import { Hud } from './Hud'
 import { Logo } from './Logo'
@@ -56,7 +56,6 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const started = useRef(false)
   if (view.phase !== 'ready') started.current = true
   const onVideo = view.result?.replayed && canRecord() ? () => setVideo(true) : undefined
-  const openDaily = useCallback(() => game.openDaily(), [game])
   const title = view.screen !== 'play' || (!started.current && !link.invalid)
 
   return (
@@ -71,7 +70,7 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           <FirstPicture onReady={onReady} />
         </Canvas>
       </div>
-      {title && !video && <Logo className={view.screen === 'play' ? '' : 'small'} />}
+      {title && !video && <Logo className={view.screen === 'play' ? '' : view.daily ? 'small crowded' : 'small'} />}
       {view.screen === 'intro' && view.rival && (
         <ChallengeIntro
           rival={view.rival}
@@ -80,9 +79,12 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           onFreePlay={link.leave}
         />
       )}
-      {view.screen === 'daily' && view.daily && (
-        <DailyIntro daily={view.daily} onStart={() => game.restart()} onFreePlay={link.leave} onNextDay={openDaily} />
-      )}
+      {view.screen === 'daily' &&
+        (view.daily ? (
+          <DailyScreen game={game} daily={view.daily} onFreePlay={link.leave} />
+        ) : (
+          <DailyWaiting state={view.waiting ?? 'loading'} onRetry={() => void game.openDaily()} onFreePlay={link.leave} />
+        ))}
       {view.screen === 'play' && title && !view.rival && !view.daily && <DailyButton game={game} className="daily-button" />}
       {view.screen === 'play' && <Hud view={view} invalidLink={link.invalid} />}
       {view.screen === 'result' && view.result && (
@@ -96,10 +98,10 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
               </div>
             )}
             {view.daily ? (
-              <DailyResult
+              <DailyScreen
+                game={game}
                 daily={view.daily}
                 result={view.result}
-                onAgain={() => game.restart()}
                 onFreePlay={link.leave}
                 onVideo={onVideo}
                 videoProblem={videoProblem}

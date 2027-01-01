@@ -12,6 +12,7 @@ npm run dev
 ```
 
 Open the "Local" address on this computer, or the "Network" address on a phone on the same Wi-Fi.
+The daily challenge also needs its server: `npm run server` in a second terminal, see [daily/README.md](daily/README.md).
 Add `?debug` to the address to see the numbers behind the last throw, or `?debug=fps` for the frame rate of every round, to check a real phone.
 
 `npm test` checks gestures, scoring, whole rounds, replays and challenge links, and measures hit rates for simulated imperfect players.
@@ -52,7 +53,7 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/main.ts`, `src/boot/` | Small first script: downloads everything and shows progress on the loading screen in `index.html` |
 | `src/game-start.tsx` | Starts the game once everything has arrived |
 | `src/ui/assets.ts` | Unpacks the downloaded models and textures |
-| `src/ui/DailyPanels.tsx` | What the daily challenge looks like: button, start, result, sharing |
+| `src/ui/DailyPanels.tsx`, `BoardPanel.tsx` | What the daily challenge looks like: button, start, result, sharing, the public list |
 | `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
 | `src/game/finale.ts` | When the last item gets slow motion. Only slows what is drawn, never the physics steps |
 | `src/ui/scene/HitBurst.tsx`, `src/ui/HitPopup.tsx` | What a hit looks like |
@@ -63,7 +64,10 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/audio/mixer.ts`, `sprite.ts` | Loads and plays the recordings, and brings the sound back after an interruption |
 | `sound/` | Recordings and the script that cuts them, see [sound/README.md](sound/README.md) |
 | `tools/same-score/` | Page that plays 20 rounds on a phone and compares them with Node: `npm run dev`, then open `/tools/same-score/` |
-| `worker/`, `stats/` | Anonymous daily visitor numbers, see [stats/README.md](stats/README.md) |
+| `src/game/board.ts`, `names.ts`, `log-code.ts` | Places on the public list, names allowed on it, and a round's throws as text. Used by the game and the server |
+| `src/online/` | What the game asks the server for the daily challenge, and sending a score later when there is no connection |
+| `worker/stats*.ts`, `stats/` | Anonymous daily visitor numbers, see [stats/README.md](stats/README.md) |
+| `worker/daily/`, `daily/` | The round of the day and its public list, see [daily/README.md](daily/README.md) |
 | `art/` | Blender scripts that build those assets, see [art/README.md](art/README.md) |
 
 ## Rules to keep

@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { count } from '../boot/stats'
+import { standing, type Standing } from '../game/board'
 import { dailyUrl } from '../game/challenge-link'
-import { untilNextRound } from '../game/daily'
-import type { DailyView, Game, Result } from '../game/game'
+import { mustSend, untilNextRound } from '../game/daily'
+import type { DailyView, Game, Result, View } from '../game/game'
+import { idOf } from '../online/daily-client'
+import { useBoard, type BoardState } from '../online/useBoard'
+import { BoardPanel, NameForm } from './BoardPanel'
 import { shareText, type ShareResult } from './share'
 import { formatNumber, marksGrid, strings } from './strings'
 import { useCountUp } from './useCountUp'
@@ -13,26 +17,83 @@ const text = strings.daily
 export function DailyButton({ game, className }: { game: Game; className: string }) {
   const { number, left } = game.today()
   return (
-    <button className={className} onClick={() => game.openDaily()}>
+    <button className={className} onClick={() => void game.openDaily()}>
       {text.open(number)}
       <small>{left > 0 ? text.left(left) : text.seeResult}</small>
     </button>
   )
 }
 
-interface IntroProps {
-  daily: DailyView
-  onStart: () => void
+interface WaitingProps {
+  state: NonNullable<View['waiting']>
+  onRetry: () => void
   onFreePlay: () => void
-  /** The day is over. */
-  onNextDay: () => void
 }
 
-/** Before a try, and after the last one. */
-export function DailyIntro({ daily, onStart, onFreePlay, onNextDay }: IntroProps) {
-  const { number, attempt, left, best, streak } = daily
+/** While the round is on its way, or when it did not come. */
+export function DailyWaiting({ state, onRetry, onFreePlay }: WaitingProps) {
+  return (
+    <section className="panel" aria-label={strings.dailyWaiting.loading}>
+      <p role="status">{strings.dailyWaiting[state]}</p>
+      {state === 'failed' && (
+        <button className="primary" onClick={onRetry}>
+          {strings.retry}
+        </button>
+      )}
+      {state === 'outdated' && <Reload />}
+      <FreePlay onClick={onFreePlay} />
+    </section>
+  )
+}
+
+interface ScreenProps {
+  game: Game
+  daily: DailyView
+  /** After a try. Without it, the screen before one. */
+  result?: Result
+  onFreePlay: () => void
+  /** Missing when there is nothing to film or this browser cannot. */
+  onVideo?: () => void
+  videoProblem?: string
+}
+
+export function DailyScreen({ game, daily, result, onFreePlay, onVideo, videoProblem }: ScreenProps) {
+  const [open, setOpen] = useState(false)
+  const online = useBoard(game, daily, open)
+  if (open) return <BoardPanel game={game} daily={daily} online={online} onBack={() => setOpen(false)} />
+
+  const { left, best } = daily
+  const place = placeOf(daily, online)
+  const first = left === 0
+  const again = left > 0 && (
+    <button className="primary" onClick={() => game.restart()}>
+      {result ? text.again(daily.attempt + 1) : text.start(daily.attempt)}
+    </button>
+  )
   return (
     <section className="panel" aria-labelledby="daily-title">
+      {result ? <Score daily={daily} result={result} /> : <Today daily={daily} />}
+      {!!best && <Place game={game} daily={daily} online={online} place={place} />}
+      {again}
+      {!!best && <ShareRow daily={daily} best={best} better={place?.better} primary={first} onVideo={onVideo} />}
+      {videoProblem && <p role="alert">{videoProblem}</p>}
+      {(!result || left === 0) && <NextRound game={game} leave={!result} />}
+      <div className="row">
+        <button className="quiet" onClick={() => setOpen(true)}>
+          {strings.board.open}
+        </button>
+        <FreePlay onClick={onFreePlay} />
+      </div>
+    </section>
+  )
+}
+
+const placeOf = ({ name, best, token }: DailyView, { board, trouble }: BoardState): Standing | undefined =>
+  board && !trouble && name !== null && best ? standing(board, idOf(token), best) : undefined
+
+function Today({ daily: { number, best, marks, streak } }: { daily: DailyView }) {
+  return (
+    <>
       <h1 id="daily-title" className="panel-title">
         {text.open(number)}
       </h1>
@@ -42,44 +103,24 @@ export function DailyIntro({ daily, onStart, onFreePlay, onNextDay }: IntroProps
         <>
           <p>{text.best}</p>
           <p className="big-score">{formatNumber(best)}</p>
-          <Marks marks={daily.marks} />
+          <p className="marks" aria-hidden="true">
+            {marksGrid(marks)}
+          </p>
         </>
       )}
       {streak > 1 && <p>{text.streak(streak)}</p>}
-      {left > 0 && (
-        <button className="primary" onClick={onStart}>
-          {text.start(attempt)}
-        </button>
-      )}
-      {!!best && <ShareDaily daily={daily} best={best} primary={left === 0} />}
-      <NextRound onNextDay={onNextDay} />
-      <button className="quiet" onClick={onFreePlay}>
-        {strings.freePlay}
-      </button>
-    </section>
+    </>
   )
 }
 
-interface ResultProps {
-  daily: DailyView
-  result: Result
-  onAgain: () => void
-  onFreePlay: () => void
-  /** Missing when there is nothing to film or this browser cannot. */
-  onVideo?: () => void
-  videoProblem?: string
-}
-
-export function DailyResult({ daily, result, onAgain, onFreePlay, onVideo, videoProblem }: ResultProps) {
-  const { number, attempt, left, best, streak } = daily
+function Score({ daily: { number, attempt, best, streak }, result }: { daily: DailyView; result: Result }) {
   const shown = useCountUp(result.score, 0.9, 0)
   const praise = result.newBest ? strings.newBest : result.improved ? text.improved : null
-  const share = !!best && <ShareDaily daily={daily} best={best} primary={left === 0} />
   return (
-    <section className="panel" aria-labelledby="result-title">
+    <>
       <p>{text.attempt(number, attempt)}</p>
       {praise && <p className="new-best">{praise}</p>}
-      <h1 id="result-title">
+      <h1 id="daily-title">
         <span className="sr-only">
           {strings.score} {formatNumber(result.score)}
         </span>
@@ -101,48 +142,75 @@ export function DailyResult({ daily, result, onAgain, onFreePlay, onVideo, video
           <dd>{streak}</dd>
         </div>
       </dl>
-      {left === 0 && share}
-      <div className="row">
-        {left > 0 && (
-          <button className="primary" onClick={onAgain}>
-            {text.again(attempt + 1)}
-          </button>
-        )}
-        {onVideo && <button onClick={onVideo}>{strings.makeVideo}</button>}
-      </div>
-      {videoProblem && <p role="alert">{videoProblem}</p>}
-      {left > 0 && share}
-      {left === 0 && <NextRound />}
-      <button className="quiet" onClick={onFreePlay}>
-        {strings.freePlay}
-      </button>
-    </section>
+    </>
   )
 }
 
-function Marks({ marks }: { marks: string }) {
+interface PlaceProps {
+  game: Game
+  daily: DailyView
+  online: BoardState
+  place?: Standing
+}
+
+/** The way onto the public list, and after that the place on it. */
+function Place({ game, daily, online, place }: PlaceProps) {
+  const { board, busy, trouble, nameRefused, retry } = online
+  if (daily.name === null) {
+    return <NameForm label={strings.board.joinAs} button={strings.board.join} refused={nameRefused} onName={(name) => game.joinBoard(name)} />
+  }
   return (
-    <p className="marks" aria-hidden="true">
-      {marksGrid(marks)}
-    </p>
+    <div className="place" role="status">
+      {busy ? (
+        <p>{mustSend(daily) ? strings.board.sending : strings.board.loading}</p>
+      ) : trouble ? (
+        <>
+          <p>{strings.board.trouble[trouble]}</p>
+          {trouble === 'outdated' && <Reload />}
+          {(trouble === 'waiting' || trouble === 'offline') && (
+            <button className="quiet" onClick={retry}>
+              {strings.board.retry[trouble]}
+            </button>
+          )}
+        </>
+      ) : (
+        place && board && (
+          <>
+            <strong>{strings.board.place(place, board.players)}</strong>
+            {!!place.better && <p>{strings.board.better(place.better)}</p>}
+          </>
+        )
+      )}
+    </div>
   )
 }
 
-/** Sends the best try of the day, not always the last one. */
-function ShareDaily({ daily, best, primary }: { daily: DailyView; best: number; primary: boolean }) {
+interface ShareProps {
+  daily: DailyView
+  best: number
+  better?: number
+  primary: boolean
+  onVideo?: () => void
+}
+
+/** Shares the best try of the day, not always the last one. */
+function ShareRow({ daily, best, better, primary, onVideo }: ShareProps) {
   const [sent, setSent] = useState<ShareResult>()
-  const message = text.message(daily.number, best, daily.marks, daily.streak, dailyUrl(location))
+  const message = text.message(daily.number, best, daily.marks, daily.streak, dailyUrl(location), better)
   const share = async () => {
     const result = await shareText(message)
     if (result === 'shared' || result === 'copied') count('shares')
     setSent(result)
   }
   return (
-    <div className="share daily-share">
-      <button className={primary ? 'primary' : ''} onClick={share}>
-        {text.share}
-      </button>
-      <div role="status">
+    <>
+      <div className="row">
+        <button className={primary ? 'primary' : ''} onClick={share}>
+          {text.share}
+        </button>
+        {onVideo && <button onClick={onVideo}>{strings.makeVideo}</button>}
+      </div>
+      <div className="share" role="status">
         {sent === 'copied' && <p>{text.copied}</p>}
         {sent === 'manual' && (
           <>
@@ -151,26 +219,46 @@ function ShareDaily({ daily, best, primary }: { daily: DailyView; best: number; 
           </>
         )}
       </div>
-    </div>
+    </>
   )
 }
 
-function NextRound({ onNextDay }: { onNextDay?: () => void }) {
-  const [left, setLeft] = useState(() => untilNextRound(Date.now()))
+/** Counts down, and with leave opens the new day when it begins. */
+function NextRound({ game, leave }: { game: Game; leave: boolean }) {
+  const [left, setLeft] = useState(() => untilNextRound(game.now()))
+  const onNextDay = useCallback(() => {
+    if (leave) void game.openDaily()
+  }, [game, leave])
   useEffect(() => {
-    let before = left
+    let before = Infinity
     const timer = setInterval(() => {
-      const now = untilNextRound(Date.now())
+      const now = untilNextRound(game.now())
       // It jumps back up when a new day begins.
-      if (now > before) onNextDay?.()
+      if (now > before) onNextDay()
       before = now
       setLeft(now)
     }, 1000)
     return () => clearInterval(timer)
-  }, [onNextDay])
+  }, [game, onNextDay])
   return (
     <p className="next-round">
       {text.next} <span>{text.clock(left)}</span>
     </p>
+  )
+}
+
+function FreePlay({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="quiet" onClick={onClick}>
+      {strings.freePlay}
+    </button>
+  )
+}
+
+function Reload() {
+  return (
+    <button className="primary" onClick={() => location.reload()}>
+      {strings.reload}
+    </button>
   )
 }

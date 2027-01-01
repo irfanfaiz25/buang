@@ -39,7 +39,8 @@ export default defineConfig({
   plugins: [react(), physicsAsFile],
   define: { __FILE_SIZES__: JSON.stringify(sizes) },
   // Listen on the local network so a phone on the same Wi-Fi can open the game.
-  server: { host: true },
+  // `npm run server` answers the addresses under /api, see daily/README.md.
+  server: { host: true, proxy: { '/api': { target: 'http://localhost:8787', changeOrigin: false } } },
   preview: { host: true },
   build: { chunkSizeWarningLimit: 1500 },
 })

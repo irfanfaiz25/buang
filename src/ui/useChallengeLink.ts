@@ -14,7 +14,7 @@ export function useChallengeLink(game: Game) {
     const onChange = () => {
       const link = readHash(location.hash)
       setInvalid(link.type === 'invalid')
-      if (link.type === 'daily') game.openDaily()
+      if (link.type === 'daily') void game.openDaily()
       else if (link.type !== 'none') game.open(link.type === 'challenge' ? link.challenge : null)
     }
     window.addEventListener('hashchange', onChange)

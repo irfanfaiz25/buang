@@ -12,7 +12,7 @@ const SPEED: Record<BinSpot, readonly [number, number]> = { near: [3.3, 4.3], mi
 const YAW: Record<BinSpot, number> = { near: -0.17, middle: 0, far: 0.115 }
 
 /** A made-up player. Uses only plain arithmetic, so it throws the same everywhere. */
-function play(seed: number): RoundLog {
+export function play(seed: number): RoundLog {
   const round = new Round(seed)
   const random = createRandom(seed + 1)
   let wait = 0

@@ -76,6 +76,14 @@ export function roundInput<T extends Omit<ThrowInput, 'phase'>>(input: T): T {
   }
 }
 
+/** For throws from a link or another player: could a finger have made this? */
+export const isPossible = ({ speed, yaw, spin, squeeze }: Omit<ThrowInput, 'phase'>) =>
+  speed >= THROW.minSpeed && speed <= THROW.maxSpeed &&
+  // Rounding may add a hair to the largest angle.
+  Math.abs(yaw) <= GESTURE.maxAngle * THROW.yawScale + 0.001 &&
+  Math.abs(spin) <= THROW.maxSpin &&
+  squeeze >= 0 && squeeze <= 1
+
 export function toThrow(flick: Flick, squeeze: number, phase: number): ThrowInput {
   const power = clamp((flick.speed - GESTURE.minSpeed) / (GESTURE.maxSpeed - GESTURE.minSpeed), 0, 1)
   return {

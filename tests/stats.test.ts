@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, it, vi } from 'vitest'
 import { Tally } from '../src/boot/stats'
-import worker from '../worker/index'
+import { answerStats } from '../worker/stats-api'
 import { ADD_SQL, COUNTERS, MAX_REPORTS, addValues, dayOf, readCounts, type Counts } from '../worker/stats'
 
 it('reads only reports the game can send', () => {
@@ -52,11 +52,11 @@ it('sends what is new, once, and keeps it when sending fails', () => {
 
 it('answers only the game', async () => {
   const run = vi.fn(async () => ({}))
+  const statement = { bind: () => statement, run }
   let allowed = true
-  const env = { DB: { prepare: () => ({ bind: () => ({ run }) }) }, LIMIT: { limit: async () => ({ success: allowed }) } }
-  const ask = async (path: string, init: RequestInit = {}) => (await worker.fetch(new Request(`https://game.test${path}`, init), env)).status
+  const env = { DB: { prepare: () => statement }, LIMIT: { limit: async () => ({ success: allowed }) } }
+  const ask = async (path: string, init: RequestInit = {}) => (await answerStats(new Request(`https://game.test${path}`, init), env)).status
   const post = (body: string, origin = 'https://game.test') => ask('/api/stats', { method: 'POST', body, headers: { origin } })
-  expect(await ask('/api/other')).toBe(404)
   expect(await ask('/api/stats')).toBe(405)
   expect(await post('{"visits":1}', 'https://elsewhere.test')).toBe(403)
   expect(await post('nonsense')).toBe(400)

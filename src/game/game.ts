@@ -1,11 +1,15 @@
 import { cleanName, outcomeOf, toRecord, toShared, type Challenge, type Outcome } from './challenge'
-import { dailyRound, finishTry, marksOf, recordFor, startTry, triesLeft, type DailyRecord, type DailyRound } from './daily'
+import { dayOf } from '../../worker/stats'
+import { TRIES, finishTry, marksOf, numberOf, recordFor, startTry, triesLeft, type DailyRecord, type DailyRound } from './daily'
+import type { DailyHandout } from './daily-messages'
 import { FINALE, GESTURE, STEP, squeezeStage, type BinSpot } from './config'
 import { Film } from './film'
 import { isFinale, nextPace } from './finale'
 import { readFlick, toThrow, type Flick, type Sample, type ThrowInput } from './gesture'
 import { newSeed } from './random'
+import { encodeThrows } from './log-code'
 import { Replay, findBestThrow, landsHere } from './replay'
+import { logOf } from './round-log'
 import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
 import { streakOf, type HitScore } from './scoring'
 import { loadBest, loadDaily, saveBest, saveDaily } from './storage'
@@ -45,7 +49,6 @@ export interface Result {
 
 /** Where the player is in today's challenge. */
 export interface DailyView extends DailyRecord {
-  number: number
   /** The try being played, or the next one. */
   attempt: number
   left: number
@@ -58,12 +61,17 @@ export interface LastHit {
   spot: BinSpot
 }
 
+/** Fetches today's round. Says 'outdated' when this page has older rules than the server. */
+export type GetRound = () => Promise<DailyHandout | 'outdated'>
+
 /** What the interface shows. Replaced, never edited, whenever something changes. */
 export interface View {
   screen: Screen
   rival?: Rival
-  /** Missing outside the daily challenge. */
+  /** Missing outside the daily challenge, and until its round has arrived. */
   daily?: DailyView
+  /** Why the daily screen has no round yet. */
+  waiting?: 'loading' | 'failed' | 'outdated'
   phase: Phase
   secondsLeft: number
   score: number
@@ -98,6 +106,10 @@ export class Game {
 
   private challenge: Challenge | null
   private daily: DailyRound | null = null
+  /** Milliseconds the server's clock is ahead of this device. */
+  private ahead = 0
+  /** Changes with every new screen, so an answer that comes too late is ignored. */
+  private screens = 0
   private screen: Screen
   private best = loadBest()
   private bestThrow: ThrowRecord | null = null
@@ -109,7 +121,7 @@ export class Game {
   private finishIn: number | null = null
   private listeners = new Set<() => void>()
 
-  constructor(challenge: Challenge | null = null) {
+  constructor(challenge: Challenge | null = null, private readonly getRound: GetRound = () => Promise.reject(new Error('No server'))) {
     this.challenge = challenge
     this.screen = challenge ? 'intro' : 'play'
     this.round = this.newRound()
@@ -135,16 +147,54 @@ export class Game {
     this.reset(challenge ? 'intro' : 'play')
   }
 
-  /** Shows today's challenge. */
-  openDaily() {
+  /** The time according to the server, once it has answered. */
+  now = () => Date.now() + this.ahead
+
+  /** Shows today's challenge. Asks the server for the round once a day; after that it also works offline. */
+  async openDaily(): Promise<void> {
     this.challenge = null
-    this.daily = dailyRound(Date.now())
+    const saved = loadDaily()
+    this.daily = saved?.day === dayOf(this.now()) ? saved : null
+    this.reset('daily')
+    if (this.daily) return
+    this.update({ waiting: 'loading' })
+    const screen = this.screens
+    const handout = await this.getRound().catch(() => 'failed' as const)
+    if (this.screens !== screen) return
+    if (typeof handout === 'string') return this.update({ waiting: handout })
+    this.ahead = handout.now - Date.now()
+    const record = recordFor(handout.round, loadDaily())
+    saveDaily(record)
+    this.daily = record
     this.reset('daily')
   }
 
-  /** Today's challenge as it stands on this device. */
-  today(): DailyView {
-    return dailyView(dailyRound(Date.now()))
+  /** Today's challenge as it stands on this device, without asking the server. */
+  today(): { day: string; number: number; left: number } {
+    const day = dayOf(this.now())
+    const saved = loadDaily()
+    return { day, number: numberOf(day), left: saved?.day === day ? triesLeft(saved) : TRIES }
+  }
+
+  /** Puts the player on the public list, or under another name. Sending is up to the interface. */
+  joinBoard(name: string) {
+    this.changeDaily({ name: cleanName(name), sent: 0 })
+  }
+
+  leaveBoard() {
+    this.changeDaily({ name: null, sent: 0 })
+  }
+
+  /** The server has this score now. */
+  markSent(day: string, score: number) {
+    if (this.daily?.day === day) this.changeDaily({ sent: score })
+  }
+
+  private changeDaily(change: Partial<DailyRecord>) {
+    const saved = loadDaily()
+    if (!this.view.daily || !saved || saved.day !== this.view.daily.day) return
+    saveDaily({ ...saved, ...change })
+    this.update({ daily: { ...this.view.daily, ...change } })
   }
 
   /** False when the day is over or the tries are used up, also in another tab. */
@@ -155,7 +205,7 @@ export class Game {
 
   /** Starts a new round: the same one again during a challenge, otherwise a fresh one. */
   restart() {
-    if (this.daily && !this.canTry(this.daily)) return this.openDaily()
+    if (this.daily && !this.canTry(this.daily)) return void this.openDaily()
     this.reset('play')
   }
 
@@ -200,6 +250,7 @@ export class Game {
   }
 
   private reset(screen: Screen) {
+    this.screens++
     sound.endVisit()
     this.endFilm()
     this.still = false
@@ -222,7 +273,7 @@ export class Game {
 
   press(sample: Sample) {
     if (this.screen !== 'play' || !this.round.canThrow) return
-    if (this.daily && this.round.phase === 'ready' && !this.canTry(this.daily)) return this.openDaily()
+    if (this.daily && this.round.phase === 'ready' && !this.canTry(this.daily)) return void this.openDaily()
     this.holding = true
     this.samples = [sample]
     this.drag = { x: 0, y: 0 }
@@ -248,7 +299,7 @@ export class Game {
     if (!record) return
     this.squeeze = 0
     sound.throw()
-    if (first && this.daily) this.saveTry(startTry(recordFor(this.daily.day, loadDaily())))
+    if (first && this.daily) this.saveTry(startTry(recordFor(this.daily, loadDaily())))
     this.update({ phase: this.round.phase, lastThrow: { flick, input: record.input } })
   }
 
@@ -403,11 +454,11 @@ export class Game {
     const saved = loadDaily()
     // Another tab can have started the next day already. Then this round no longer counts.
     if (saved && saved.day !== this.daily.day) return false
-    const { day, used, best, marks, streak } = saved ?? before
-    const record = { day, used, best, marks, streak }
-    const after = finishTry(record, this.round.score, marksOf(this.round.throws))
+    const record = saved ?? before
+    const { score, throws } = this.round
+    const after = finishTry(record, score, marksOf(throws), encodeThrows(logOf(this.round).throws))
     this.saveTry(after)
-    return best !== null && after !== record
+    return record.best !== null && after !== record
   }
 
   private freshView(): View {
@@ -428,6 +479,6 @@ export class Game {
 }
 
 /** started: the try being played is one of those already used. */
-function dailyView({ day, number }: DailyRound, record = recordFor(day, loadDaily()), started = false): DailyView {
-  return { ...record, number, attempt: record.used + (started ? 0 : 1), left: triesLeft(record) }
+function dailyView(round: DailyRound, record = recordFor(round, loadDaily()), started = false): DailyView {
+  return { ...record, attempt: record.used + (started ? 0 : 1), left: triesLeft(record) }
 }

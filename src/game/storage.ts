@@ -24,7 +24,7 @@ function write(key: string, value: string) {
 const BEST = 'buang.best.v1'
 const NAME = 'buang.name.v1'
 const MUTED = 'buang.muted.v1'
-const DAILY = 'buang.daily.v1'
+const DAILY = 'buang.daily.v2'
 const PICTURE = 'buang.picture.v1'
 /** After this the device is judged again: it may only have been busy or hot (ms). */
 const PICTURE_LASTS = 7 * 24 * 60 * 60 * 1000

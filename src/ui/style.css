@@ -173,7 +173,23 @@ body {
 .panel .marks { font-size: 18px; line-height: 1.35; white-space: pre; }
 .next-round { font-size: 15px; }
 .next-round span { font-weight: 700; font-variant-numeric: tabular-nums; }
-.daily-share button { width: 100%; }
+.join label { display: block; margin-bottom: 4px; font-size: 14px; }
+.share.join p { margin: 4px 0 0; font-size: 14px; }
+.join .problem { color: #a3210f; font-weight: 700; }
+.join input[aria-invalid='true'] { border-color: #a3210f; }
+.place { display: grid; gap: 4px; }
+.place:empty, .share:empty { display: none; }
+.place strong { font: 400 20px/1.25 var(--display); color: var(--teal); }
+
+.panel.board { max-height: calc(100% - 82px - env(safe-area-inset-top)); }
+.board > :not(ol) { flex: none; }
+.board ol { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; text-align: left; }
+.board li { display: grid; grid-template-columns: 2.6em 1fr auto; gap: 8px; padding: 7px 10px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.board li:nth-child(even) { background: #24211c0d; }
+/* Stays in sight while the others scroll. */
+.board li.own { position: sticky; top: 0; bottom: 0; background: var(--teal); color: #fff; }
+.board li span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.board li small { font-weight: 500; }
 .share textarea {
   width: 100%; padding: 10px 14px; border: 2px solid #b9b2a5; border-radius: 14px; background: #fff; color: inherit;
   font: 500 16px/1.35 system-ui, sans-serif; resize: none; user-select: text; -webkit-user-select: text;
@@ -211,7 +227,14 @@ body {
 /* Keeps the sound button clear of a tall panel. */
 @media (max-height: 480px) {
   .panel { max-height: calc(100% - 82px); }
+  .board ol { flex: none; overflow: visible; }
 }
 @media (min-height: 621px) {
   .logo.small ~ .banner { top: calc(140px + env(safe-area-inset-top)); }
+}
+/* The daily panels are taller: the best throw stays visible instead of the title. */
+@media (max-height: 760px) {
+  .logo.crowded { display: none; }
+  .logo.crowded ~ div .banner { top: calc(66px + env(safe-area-inset-top)); }
+  .panel .big-score { font-size: 54px; }
 }
