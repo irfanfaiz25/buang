@@ -1,4 +1,4 @@
-import { SCORE, STEP } from './config'
+import { ITEMS, SCORE, STEP, type ItemKind } from './config'
 import type { ThrowRecord } from './round'
 import { Sim, type SimEvent } from './sim'
 
@@ -20,6 +20,19 @@ function rerun(record: ThrowRecord) {
 
 /** True when a throw from a link goes in on this device too. */
 export const landsHere = (record: ThrowRecord) => rerun(record).state === 'hit'
+
+/**
+ * Throws every kind of item once in a room of its own, for nobody. The first throw is slow on a weak
+ * phone, because the browser still has to get the physics ready: better while the game is loading.
+ */
+export function rehearse() {
+  for (const kind of Object.keys(ITEMS) as ItemKind[]) {
+    const sim = new Sim({ spot: 'near' })
+    sim.throwItem(kind, { speed: 5, yaw: 0, spin: 0, squeeze: 0.5, phase: 0 })
+    for (let i = 0; i < 90; i++) sim.step()
+    sim.dispose()
+  }
+}
 
 /**
  * Runs a throw alone and checks that it goes in the same way. It can differ when the

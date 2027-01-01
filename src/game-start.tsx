@@ -4,6 +4,7 @@ import type { Files } from './boot/files'
 import { count } from './boot/stats'
 import { readHash } from './game/challenge-link'
 import { Game } from './game/game'
+import { rehearse } from './game/replay'
 import { loadBest } from './game/storage'
 import { App } from './ui/App'
 import { AssetsProvider, unpackAssets } from './ui/assets'
@@ -15,6 +16,7 @@ export async function startGame(files: Files, { onReady, onFail }: { onReady: ()
   const assets = await unpackAssets(files)
   // After the pictures, and without waiting: the game also works while sounds are still loading.
   startSound()
+  rehearse()
   const link = readHash(location.hash)
   const game = new Game(link.type === 'challenge' ? link.challenge : null)
   if (loadBest() > 0) count('came_back')
