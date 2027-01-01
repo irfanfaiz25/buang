@@ -16,7 +16,7 @@ export function HitBurst({ game }: { game: Game }) {
   const ref = useRef<InstancedMesh>(null)
   const state = useMemo(
     () => ({
-      hit: 0,
+      hit: null as object | null,
       age: SECONDS,
       count: 0,
       dummy: new Object3D(),
@@ -35,14 +35,18 @@ export function HitBurst({ game }: { game: Game }) {
     const mesh = ref.current
     if (!mesh) return
     const s = state
-    const { lastHit, screen } = game.view
-    const id = lastHit?.id ?? 0
-    if (id !== s.hit) {
-      s.hit = id
-      if (lastHit && !prefersCalm()) {
+    const { film, view } = game
+    // A new object for every hit, in the game as well as in the film.
+    const hit = (film ? film.hit : view.lastHit) ?? null
+    if (hit !== s.hit) {
+      s.hit = hit
+      // A new shot starts without the scraps of the one before.
+      s.age = SECONDS
+      if (hit && !prefersCalm()) {
+        const combo = 'score' in hit ? hit.score.combo : hit.combo
         s.age = 0
-        s.count = Math.min(COUNT, Math.round(10 * lastHit.score.combo))
-        const { x, z } = BIN_SPOTS[lastHit.spot]
+        s.count = Math.min(COUNT, Math.round(10 * combo))
+        const { x, z } = BIN_SPOTS[hit.spot]
         mesh.position.set(x, BIN.height - 0.03, z)
         for (const scrap of s.scraps) {
           const [way, out] = [random(0, 2 * Math.PI), random(0.15, 0.75)]
@@ -54,7 +58,7 @@ export function HitBurst({ game }: { game: Game }) {
       }
     }
     s.age += delta * game.pace
-    mesh.visible = s.age < SECONDS && screen === 'play'
+    mesh.visible = s.age < SECONDS && (view.screen === 'play' || film !== null)
     if (!mesh.visible) return
     const { age, dummy } = s
     s.scraps.forEach(({ vx, vy, vz, turn, spin, size }, i) => {

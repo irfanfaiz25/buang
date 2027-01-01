@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
@@ -9,9 +9,11 @@ import { Hud } from './Hud'
 import { Logo } from './Logo'
 import { ResultPanel } from './ResultPanel'
 import { SoundButton } from './SoundButton'
+import { VideoMaker } from './VideoMaker'
 import { FirstPicture } from './scene/FirstPicture'
 import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
+import { canRecord } from './record-film'
 import { usePicture } from './usePicture'
 import { useThrowGesture } from './useThrowGesture'
 
@@ -23,6 +25,17 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const gesture = useThrowGesture(game)
   const link = useChallengeLink(game)
   const picture = usePicture(view)
+  /** A video of the best throw covers everything else. */
+  const [video, setVideo] = useState(false)
+  const [videoProblem, setVideoProblem] = useState<string>()
+  const closeVideo = useCallback((problem?: string) => {
+    setVideo(false)
+    setVideoProblem(problem)
+  }, [])
+  // Also when a new round or a friend's link takes over halfway.
+  useEffect(() => {
+    if (view.screen !== 'result') closeVideo()
+  }, [view.screen, closeVideo])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -51,7 +64,7 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           <FirstPicture onReady={onReady} />
         </Canvas>
       </div>
-      {title && <Logo className={view.screen === 'play' ? '' : 'small'} />}
+      {title && !video && <Logo className={view.screen === 'play' ? '' : 'small'} />}
       {view.screen === 'intro' && view.rival && (
         <ChallengeIntro
           rival={view.rival}
@@ -62,15 +75,24 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
       )}
       {view.screen === 'play' && <Hud view={view} invalidLink={link.invalid} />}
       {view.screen === 'result' && view.result && (
-        <ResultPanel
-          result={view.result}
-          rival={view.rival}
-          onAgain={() => game.restart()}
-          onFreePlay={link.leave}
-          createChallenge={(name) => game.createChallenge(name)}
-        />
+        <>
+          <div hidden={video}>
+            <ResultPanel
+              result={view.result}
+              rival={view.rival}
+              onAgain={() => game.restart()}
+              onFreePlay={link.leave}
+              createChallenge={(name) => game.createChallenge(name)}
+              onVideo={canRecord() ? () => setVideo(true) : undefined}
+              videoProblem={videoProblem}
+            />
+          </div>
+          {video && view.result.replayed && (
+            <VideoMaker game={game} result={view.result} best={view.result.replayed} onClose={closeVideo} />
+          )}
+        </>
       )}
-      <SoundButton />
+      {!video && <SoundButton />}
       {debug === 'fps' && <FpsTest view={view} />}
       {debug === '' && <DebugInfo view={view} />}
     </>

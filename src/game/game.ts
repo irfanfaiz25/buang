@@ -1,11 +1,12 @@
 import { cleanName, outcomeOf, toRecord, toShared, type Challenge, type Outcome } from './challenge'
 import { FINALE, GESTURE, STEP, squeezeStage, type BinSpot } from './config'
+import { Film } from './film'
 import { isFinale, nextPace } from './finale'
 import { readFlick, toThrow, type Flick, type Sample, type ThrowInput } from './gesture'
 import { newSeed } from './random'
 import { Replay, findBestThrow, landsHere } from './replay'
 import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
-import type { HitScore } from './scoring'
+import { streakOf, type HitScore } from './scoring'
 import { loadBest, saveBest } from './storage'
 import { sound } from '../audio/sound'
 import type { VisitPhase } from './visit'
@@ -32,8 +33,8 @@ export interface Result {
   hits: number
   throws: number
   bestStreak: number
-  /** Points of the throw being replayed. Missing when there is nothing to show. */
-  replayPoints?: number
+  /** What the throw being replayed was worth. Missing when there is nothing to show. */
+  replayed?: HitScore
   /** Against the rival. Missing without a challenge. */
   outcome?: Outcome
 }
@@ -74,6 +75,10 @@ export class Game {
   /** How fast time passes on screen: 1 is normal, less is slow motion. */
   pace = 1
   replay: Replay | null = null
+  /** Plays instead of the replay while a video of it is made. */
+  film: Film | null = null
+  /** Stops the scene, for when something else is looked at. */
+  still = false
   round: Round
   view: View
 
@@ -97,9 +102,9 @@ export class Game {
     this.view = this.freshView()
   }
 
-  /** The physics to draw: the replay when there is one. */
+  /** The physics to draw: the film or replay when there is one. */
   get sim() {
-    return this.replay?.sim ?? this.round.sim
+    return this.film?.sim ?? this.replay?.sim ?? this.round.sim
   }
 
   subscribe = (listener: () => void) => {
@@ -126,6 +131,25 @@ export class Game {
     return { seed, score, name: cleanName(name), best: this.bestThrow && toShared(this.bestThrow) }
   }
 
+  /** Plays the best throw as a film. Null when there is none. */
+  startFilm(): Film | null {
+    this.endFilm()
+    if (this.screen !== 'result' || !this.bestThrow) return null
+    this.film = new Film(this.bestThrow)
+    this.accumulator = 0
+    sound.throw()
+    return this.film
+  }
+
+  /** Back to the replay. */
+  endFilm() {
+    if (!this.film) return
+    this.film.dispose()
+    this.film = null
+    this.accumulator = 0
+    this.replay?.restart()
+  }
+
   private newRound() {
     return new Round(this.challenge?.seed ?? newSeed())
   }
@@ -139,6 +163,8 @@ export class Game {
 
   private reset(screen: Screen) {
     sound.endVisit()
+    this.endFilm()
+    this.still = false
     this.replay?.dispose()
     this.round.dispose()
     this.screen = screen
@@ -191,10 +217,11 @@ export class Game {
   }
 
   frame(delta: number) {
+    if (this.still) return
     // After a pause (hidden tab), continue instead of catching up.
     const dt = Math.min(delta, 0.1)
     this.setPace(dt)
-    this.accumulator += dt * (this.replay ? REPLAY_SPEED : this.pace)
+    this.accumulator += dt * (this.replay && !this.film ? REPLAY_SPEED : this.pace)
     while (this.accumulator >= STEP) {
       this.accumulator -= STEP
       this.step()
@@ -205,6 +232,11 @@ export class Game {
   }
 
   private setPace(dt: number) {
+    if (this.film) {
+      if (this.film.advance(dt)) sound.cut(this.film.shot === 'card')
+      this.pace = this.film.pace
+      return sound.pace(this.pace)
+    }
     const slow = !this.replay && this.slowFor < FINALE.maxSeconds && isFinale(this.round)
     if (slow) this.slowFor += dt
     this.pace = nextPace(this.pace, slow, dt)
@@ -212,6 +244,7 @@ export class Game {
   }
 
   private step() {
+    if (this.film) return this.stepFilm(this.film)
     if (this.replay) {
       for (const event of this.replay.step()) {
         if (event.type === 'impact') sound.impact(event.item.kind, event.surface, event.speed * 0.4, event.at)
@@ -221,6 +254,14 @@ export class Game {
     this.stepSqueeze()
     for (const event of this.round.step()) this.react(event)
     this.syncClock()
+  }
+
+  private stepFilm(film: Film) {
+    const before = film.hit
+    for (const event of film.step()) {
+      if (event.type === 'impact') sound.impact(event.item.kind, event.surface, event.speed, event.at)
+    }
+    if (film.hit && film.hit !== before) sound.hit(streakOf(film.hit.combo))
   }
 
   private stepSqueeze() {
@@ -300,7 +341,7 @@ export class Game {
         hits: round.hits,
         throws: round.throws.length,
         bestStreak: round.bestStreak,
-        replayPoints: this.bestThrow?.score?.points,
+        replayed: this.bestThrow?.score,
         outcome: this.challenge ? outcomeOf(round.score, this.challenge.score) : undefined,
       },
     })

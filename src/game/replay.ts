@@ -5,7 +5,7 @@ import { Sim, type SimEvent } from './sim'
 /** Pause on the result before the replay starts over (seconds). */
 const HOLD = 1.2
 
-const start = (record: ThrowRecord) => {
+export const start = (record: ThrowRecord) => {
   const sim = new Sim({ spot: record.spot, tick: record.tick })
   return { sim, item: sim.throwItem(record.kind, record.input) }
 }
@@ -66,12 +66,15 @@ export class Replay {
 
   step(): SimEvent[] {
     if (this.item.state !== 'flying') this.held += STEP
-    if (this.held > HOLD) {
-      this.held = 0
-      this.sim.dispose()
-      ;({ sim: this.sim, item: this.item } = start(this.record))
-    }
+    if (this.held > HOLD) this.restart()
     return this.sim.step()
+  }
+
+  /** Back to the moment of the throw. */
+  restart() {
+    this.held = 0
+    this.sim.dispose()
+    ;({ sim: this.sim, item: this.item } = start(this.record))
   }
 
   dispose() {

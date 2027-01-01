@@ -14,13 +14,13 @@ const SHADOW_SIZE = 1.4
 export function Bin({ game }: { game: Game }) {
   const { bin, binShadow } = useAssets()
   const group = useRef<Group>(null)
-  const shown = useRef({ spot: game.sim.spot, age: POP_SECONDS, hit: 0, gulp: GULP_SECONDS })
+  const shown = useRef({ spot: game.sim.spot, age: POP_SECONDS, hit: null as object | null, gulp: GULP_SECONDS })
 
   useFrame((_, delta) => {
     if (!group.current) return
     const { spot } = game.sim
     if (shown.current.spot !== spot) Object.assign(shown.current, { spot, age: 0 })
-    const hit = game.view.lastHit?.id ?? 0
+    const hit = game.film ? game.film.hit : (game.view.lastHit ?? null)
     if (shown.current.hit !== hit) Object.assign(shown.current, { hit, gulp: hit ? 0 : GULP_SECONDS })
     shown.current.age += delta
     shown.current.gulp += delta * game.pace

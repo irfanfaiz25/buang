@@ -1,10 +1,13 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { Mesh, Quaternion, Vector3, type Group } from 'three'
+import { MathUtils, Mesh, Quaternion, Vector3, type Group } from 'three'
 import type { Game } from '../../game/game'
 import type { Item } from '../../game/sim'
 import { useAssets } from '../assets'
 import { itemLook } from '../item-shapes'
+
+/** The knot of a bag reaches further than its physics, and would stick out through the side of the bin. */
+const BAG_IN_BIN = 0.78
 
 /** Thrown items. Meshes are managed by hand so throwing never re-renders React. */
 export function ThrownItems({ game }: { game: Game }) {
@@ -26,6 +29,10 @@ export function ThrownItems({ game }: { game: Game }) {
         mesh.scale.setScalar(scale)
         meshes.set(item, mesh)
         group.current.add(mesh)
+      }
+      if (item.kind === 'bag' && item.inside > 0) {
+        const full = itemLook(assets, item.kind, item.input.squeeze).scale
+        mesh.scale.setScalar(MathUtils.lerp(mesh.scale.x, full * BAG_IN_BIN, 1 - Math.exp(-delta * 8)))
       }
       const p = item.body.translation()
       const r = item.body.rotation()

@@ -111,6 +111,13 @@ export const sound = {
     pending = []
     doorOpen = false
   },
+  /** A new shot in the film of a throw. */
+  cut(toCard: boolean) {
+    if (!toCard) return void mixer.play('throw', { volume: 0.35, rate: 0.6 })
+    for (const [i, note] of [NOTES[0], NOTES[2], NOTES[3], NOTES[5]].entries()) {
+      mixer.note(note, { volume: 0.16, seconds: 0.9, delay: 0.1 + i * 0.09 })
+    }
+  },
   tick: () => mixer.note(1320, { volume: 0.08, seconds: 0.08 }),
   timeUp() {
     mixer.note(784, { volume: 0.2, seconds: 0.7 })

@@ -31,6 +31,8 @@ const LOOP_URLS: Record<LoopName, string> = { street: streetUrl, fan: fanUrl }
 export class Mixer {
   private ctx?: AudioContext
   private master?: GainNode
+  /** The last step before the speaker. */
+  private output?: AudioNode
   private bank?: AudioBuffer
   private shift = 0
   private readonly loops = new Map<LoopName, AudioBuffer>()
@@ -148,6 +150,15 @@ export class Mixer {
     for (const { source } of this.running.values()) source.playbackRate.value = speed
   }
 
+  /** Everything that is heard, for a recording. Nothing without sound. Call stop when done. */
+  record(): { track: MediaStreamTrack; stop: () => void } | null {
+    const { output } = this
+    if (!output || !this.ready()) return null
+    const copy = (output.context as AudioContext).createMediaStreamDestination()
+    output.connect(copy)
+    return { track: copy.stream.getAudioTracks()[0], stop: () => output.disconnect(copy) }
+  }
+
   private ready() {
     const { ctx, master } = this
     return ctx && master && ctx.state === 'running' && !this.silent ? { ctx, master } : null
@@ -164,6 +175,7 @@ export class Mixer {
     this.master = ctx.createGain()
     this.master.gain.value = this.silent ? 0 : LEVEL
     this.master.connect(limiter).connect(ctx.destination)
+    this.output = limiter
     return ctx
   }
 
@@ -186,6 +198,7 @@ export class Mixer {
     void this.ctx?.close().catch(() => {})
     this.ctx = undefined
     this.master = undefined
+    this.output = undefined
     this.running.clear()
     this.stuck = false
   }

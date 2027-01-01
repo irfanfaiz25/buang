@@ -23,6 +23,9 @@ export interface HitScore {
 
 export const comboFor = (streak: number) => Math.min(SCORE.maxCombo, 1 + streak * SCORE.comboStep)
 
+/** Hits in a row, this one included, that belong to a combo. */
+export const streakOf = (combo: number) => Math.round((combo - 1) / SCORE.comboStep) + 1
+
 export function scoreHit(facts: HitFacts): HitScore {
   const bounces = Math.min(facts.bounces, SCORE.maxBounces)
   const clean = facts.clean && bounces === 0
