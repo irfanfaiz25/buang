@@ -9,11 +9,10 @@ import { strings } from './strings'
 interface Props {
   label: string
   message: string
-  primary: boolean
   createChallenge: (name: string) => Challenge | null
 }
 
-export function ShareChallenge({ label, message, primary, createChallenge }: Props) {
+export function ShareChallenge({ label, message, createChallenge }: Props) {
   const [name, setName] = useState(loadName)
   const [sent, setSent] = useState<{ result: ShareResult; url: string } | null>(null)
 
@@ -30,8 +29,8 @@ export function ShareChallenge({ label, message, primary, createChallenge }: Pro
   }
 
   return (
-    <form className="share" onSubmit={share}>
-      <div className="share-row">
+    <form className="card" onSubmit={share}>
+      <div className="field">
         <input
           aria-label={strings.nameLabel}
           placeholder={strings.namePlaceholder}
@@ -41,9 +40,9 @@ export function ShareChallenge({ label, message, primary, createChallenge }: Pro
           enterKeyHint="send"
           onChange={(e) => setName(e.target.value)}
         />
-        <button className={primary ? 'primary' : ''}>{label}</button>
+        <button className="primary">{label}</button>
       </div>
-      <div role="status">
+      <div className="status" role="status">
         {sent?.result === 'copied' && <p>{strings.copied}</p>}
         {sent?.result === 'manual' && (
           <>

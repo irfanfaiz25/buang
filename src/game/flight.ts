@@ -2,6 +2,7 @@ import {
   BIN, BIN_SPOTS, GRAVITY, HAND, ITEMS, STEP, THROW,
   clamp, mix, type BinSpot, type ItemKind, type ItemSpec,
 } from './config'
+import { atan2, cos, length, sin } from './exact-math'
 import type { ThrowInput } from './gesture'
 import type { Vec } from './wind'
 
@@ -19,10 +20,10 @@ export interface Air {
 export function airAcceleration(spec: ItemSpec, v: Vec, { spinY, squeeze, phase, age, wind = STILL }: Air): Vec {
   // Drag works against the surrounding air, so wind pushes light items the most.
   const rel = { x: v.x - wind.x, y: v.y - wind.y, z: v.z - wind.z }
-  const drag = mix(spec.drag, squeeze) * Math.hypot(rel.x, rel.y, rel.z)
-  const speed = Math.hypot(v.x, v.y, v.z)
+  const drag = mix(spec.drag, squeeze) * length(rel.x, rel.y, rel.z)
+  const speed = length(v.x, v.y, v.z)
   const flutter = mix(spec.flutter, squeeze) * Math.min(speed / 4, 1) *
-    Math.sin(2 * Math.PI * (2.3 * age + phase))
+    sin(2 * Math.PI * (2.3 * age + phase))
   // Magnus force: spin axis (0, spinY, 0) crossed with velocity.
   return {
     x: -drag * rel.x + spec.magnus * spinY * v.z + flutter,
@@ -32,8 +33,8 @@ export function airAcceleration(spec: ItemSpec, v: Vec, { spinY, squeeze, phase,
 }
 
 export function launchVelocity(speed: number, yaw: number): Vec {
-  const flat = Math.cos(THROW.elevation) * speed
-  return { x: Math.sin(yaw) * flat, y: Math.sin(THROW.elevation) * speed, z: -Math.cos(yaw) * flat }
+  const flat = cos(THROW.elevation) * speed
+  return { x: sin(yaw) * flat, y: sin(THROW.elevation) * speed, z: -cos(yaw) * flat }
 }
 
 /** Where a throw comes down to rim height, ignoring walls and wind. */
@@ -62,10 +63,10 @@ function predict(kind: ItemKind, input: ThrowInput, speed: number): Vec {
  */
 export function assist(kind: ItemKind, input: ThrowInput, spot: BinSpot): { speed: number; yaw: number } {
   const target = BIN_SPOTS[spot]
-  const distance = Math.hypot(target.x - HAND.x, target.z - HAND.z)
-  const direction = Math.atan2(target.x - HAND.x, HAND.z - target.z)
+  const distance = length(target.x - HAND.x, target.z - HAND.z)
+  const direction = atan2(target.x - HAND.x, HAND.z - target.z)
   const plain = predict(kind, input, input.speed)
-  const miss = Math.hypot(plain.x - target.x, plain.z - target.z)
+  const miss = length(plain.x - target.x, plain.z - target.z)
   if (miss > THROW.assistRange) return { speed: input.speed, yaw: input.yaw }
 
   let speed = input.speed
@@ -73,13 +74,13 @@ export function assist(kind: ItemKind, input: ThrowInput, spot: BinSpot): { spee
   for (let i = -3; i <= 3; i++) {
     const candidate = input.speed * (1 + (i / 3) * THROW.powerAssist * input.squeeze)
     const p = predict(kind, input, candidate)
-    const error = Math.abs(Math.hypot(p.x - HAND.x, p.z - HAND.z) - distance)
+    const error = Math.abs(length(p.x - HAND.x, p.z - HAND.z) - distance)
     if (error < best) {
       best = error
       speed = candidate
     }
   }
-  const landed = Math.atan2(plain.x - HAND.x, HAND.z - plain.z)
+  const landed = atan2(plain.x - HAND.x, HAND.z - plain.z)
   const limit = THROW.assist * input.squeeze
   return { speed, yaw: input.yaw + clamp(direction - landed, -limit, limit) }
 }

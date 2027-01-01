@@ -8,19 +8,20 @@ interface Props {
   game: Game
   result: Result
   best: HitScore
+  rank?: string
   /** Tells what went wrong, if anything did. */
   onClose: (problem?: string) => void
 }
 
 /** Turns the best throw into a video to share: first the recording, which starts at once, then the finished clip. */
-export function VideoMaker({ game, result, best, onClose }: Props) {
+export function VideoMaker({ game, result, best, rank, onClose }: Props) {
   const [clip, setClip] = useState<{ file: File; url: string } | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let gone = false
-    const facts = { throw: best, score: result.score, newBest: result.newBest }
+    const facts = { throw: best, score: result.score, newBest: result.newBest, rank }
     const room = document.querySelector<HTMLCanvasElement>('.stage canvas')!
     const onProgress = (share: number) => bar.current?.style.setProperty('--done', `${share * 100}%`)
     recordFilm(game, room, canvas.current!, facts, onProgress).then(
@@ -34,7 +35,7 @@ export function VideoMaker({ game, result, best, onClose }: Props) {
       gone = true
       game.endFilm()
     }
-  }, [game, best, result, onClose])
+  }, [game, best, result, rank, onClose])
 
   useEffect(() => {
     if (!clip) return

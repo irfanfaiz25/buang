@@ -1,4 +1,8 @@
+import type { CSSProperties } from 'react'
 import type { Rival } from '../game/game'
+import { Action } from './Action'
+import { icons } from './icons'
+import { Logo } from './Logo'
 import { formatNumber, strings } from './strings'
 
 interface Props {
@@ -10,25 +14,27 @@ interface Props {
 
 export function ChallengeIntro({ rival, hasReplay, onAccept, onFreePlay }: Props) {
   const name = rival.name || strings.friend
+  const score = formatNumber(rival.score)
   return (
     <>
-      {hasReplay && (
-        <div className="banner">
-          <span>{strings.rivalReplay(name)}</span>
+      <Logo className="small" />
+      <section className="screen" aria-labelledby="intro-title">
+        <div className="dock dare">
+          {hasReplay && <p className="pill">{strings.rivalReplay(name)}</p>}
+          <h1 id="intro-title">
+            <span className="tape">{strings.beat(name)}</span>
+            <span className="out" style={{ '--letters': score.length } as CSSProperties}>
+              {score}
+            </span>
+          </h1>
+          <p className="pill">{strings.sameRound}</p>
+          <button className="primary" onClick={onAccept}>
+            {strings.accept}
+          </button>
+          <div className="acts">
+            <Action icon={icons.ball} text={strings.freePlay} onClick={onFreePlay} />
+          </div>
         </div>
-      )}
-      <section className="panel" aria-labelledby="intro-title">
-        <h1 id="intro-title">
-          <span className="panel-title">{strings.beat(name)}</span>
-          <span className="big-score">{formatNumber(rival.score)}</span>
-        </h1>
-        <p>{strings.sameRound}</p>
-        <button className="primary" onClick={onAccept}>
-          {strings.accept}
-        </button>
-        <button className="quiet" onClick={onFreePlay}>
-          {strings.freePlay}
-        </button>
       </section>
     </>
   )

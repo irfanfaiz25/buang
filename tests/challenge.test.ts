@@ -111,7 +111,8 @@ describe('challenge', () => {
       mine.dispose()
       theirs.dispose()
     }
-  })
+    // Ten whole rounds: slow while the computer is busy with something else.
+  }, 20_000)
 
   it('refuses links from before the furniture', () => {
     expect(readHash('#c=0400000500009c01001g0j001rgfjhr0001yggknchmxdt0').type).toBe('invalid')

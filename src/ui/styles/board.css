@@ -1,0 +1,73 @@
+/* The list of the day, stuck on the room: medals for the first three, strips for the others. */
+.board { display: flex; flex-direction: column; }
+.board .out {
+  flex: none; align-self: center; margin: 20px 62px 8px 12px; font-size: min(8.2 * var(--w), 34px); -webkit-text-stroke-width: 11px;
+  animation: slap 0.32s var(--slap) both;
+}
+.board .scroll {
+  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; scrollbar-width: none;
+  -webkit-mask: linear-gradient(#0000, #000 12px calc(100% - 16px), #0000); mask: linear-gradient(#0000, #000 12px calc(100% - 16px), #0000);
+}
+.board .scroll > * { flex: none; }
+.board .dock { position: relative; inset: auto; margin: 0 14px 14px; }
+
+.yesterday {
+  display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 7px 8px 7px 18px; border-radius: 99px;
+  background: var(--ink); color: var(--cream); animation: slap 0.3s 0.1s both;
+}
+.yesterday svg { flex: none; width: 28px; color: var(--butter); }
+.yesterday p { flex: 1; min-width: 0; line-height: 1.25; }
+.yesterday small { display: block; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.yesterday strong { overflow-wrap: anywhere; font-weight: 800; }
+.yesterday button { flex: none; min-height: 46px; padding: 0 20px 2px; border: 0; border-radius: 99px; background: var(--butter); color: var(--ink); font: 400 17px/1 var(--display); }
+.yesterday button:active, .podium button:active { scale: 0.95; }
+
+/* The first in the middle and highest, in the order of the list for screen readers. */
+.podium { display: grid; grid-template-columns: 1fr 1.32fr 1fr; align-items: start; margin: 0 -8px; }
+.podium li { grid-row: 1; grid-column: 2; display: grid; justify-items: center; animation: slap 0.35s 0.4s var(--slap) both; }
+.podium li:nth-child(2) { grid-column: 1; margin-top: 46px; rotate: -7deg; animation-delay: 0.3s; }
+.podium li:nth-child(3) { grid-column: 3; margin-top: 54px; rotate: 7deg; animation-delay: 0.2s; }
+.medal { display: grid; width: 100%; place-items: center; }
+.medal > * { grid-area: 1 / 1; }
+.medal > svg { width: 100%; height: auto; }
+.medal > div { display: grid; justify-items: center; width: 70%; text-align: center; font-size: 13px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.medal b { font: 400 32px/1 var(--display); }
+.medal strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 2px 0; overflow-wrap: anywhere; font-weight: 800; }
+.podium li:first-child .medal { color: var(--cream); }
+.podium li:first-child b { font-size: 40px; }
+.podium li:first-child .medal > div { font-size: 14px; }
+.podium button {
+  position: relative; display: flex; align-items: center; gap: 4px; min-height: 44px; margin-top: -6px; padding: 0 18px 1px 12px;
+  border: 0; border-radius: 99px; background: var(--ink); color: var(--cream); font: 400 16px/1 var(--display);
+}
+.podium button svg { width: 20px; color: var(--butter); }
+.podium .chip { position: relative; margin-top: -10px; border: 3px solid var(--ink); background: var(--butter); color: var(--ink); }
+.podium .chip + button { margin-top: 4px; }
+.checked { display: inline-block; width: 15px; height: 15px; margin-left: 3px; vertical-align: -2px; }
+.checked svg { display: block; width: 100%; stroke-width: 4; }
+
+.strips { display: grid; gap: 7px; }
+.strips li {
+  display: grid; grid-template-columns: 2.3em 1fr auto; align-items: center; gap: 6px; min-height: 46px; padding: 6px 18px 6px 16px;
+  border-radius: 15px; background: var(--cream); font-variant-numeric: tabular-nums; animation: slap 0.28s 0.45s var(--slap) both;
+}
+.strips li:nth-child(odd) { rotate: -0.7deg; }
+.strips li:nth-child(even) { rotate: 0.6deg; }
+.strips b { font: 400 18px/1 var(--display); }
+.strips span { min-width: 0; overflow-wrap: anywhere; }
+.strips small { font-weight: 500; }
+.strips .checked { color: var(--red); }
+/* Stays in sight while the others scroll. */
+.strips .own { position: sticky; z-index: 1; top: 8px; bottom: 8px; margin: 0 -5px; padding-inline: 20px; background: var(--butter); box-shadow: 0 0 0 3px var(--ink); font-weight: 800; }
+
+@media (max-width: 380px) {
+  .medal > div { width: 76%; font-size: 11.5px; }
+  .medal b { font-size: 25px; }
+  .podium li:first-child .medal > div { width: 70%; font-size: 12.5px; }
+}
+@media (max-height: 480px) {
+  .board { display: grid; grid-template: auto 1fr / 1fr min(350px, 46%); }
+  .board .scroll { grid-area: 1 / 1 / 3 / 2; }
+  .board .out { margin-top: 66px; margin-right: 12px; font-size: 27px; }
+  .board .dock { grid-column: 2; align-self: end; width: auto; }
+}

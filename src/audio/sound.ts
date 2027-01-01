@@ -118,6 +118,14 @@ export const sound = {
       mixer.note(note, { volume: 0.16, seconds: 0.9, delay: 0.1 + i * 0.09 })
     }
   },
+  /** The daily pouch is torn open: plastic, and a whoosh. */
+  tear() {
+    mixer.play('squeeze-bag', { volume: 0.9, rate: 1.5 })
+    mixer.play('throw', { volume: 0.5, rate: 0.8, delay: 0.08 })
+  },
+  /** A sticker comes off, and is stuck down again. */
+  peel: () => mixer.play('squeeze-paper', { volume: 0.25, rate: 1.7 }),
+  stick: () => mixer.play('soft', { volume: 0.45, rate: 1.4 }),
   tick: () => mixer.note(1320, { volume: 0.08, seconds: 0.08 }),
   timeUp() {
     mixer.note(784, { volume: 0.2, seconds: 0.7 })

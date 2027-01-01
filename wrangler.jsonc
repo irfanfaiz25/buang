@@ -5,14 +5,26 @@
   "compatibility_date": "2026-12-17",
   "assets": {
     "directory": "./dist",
-    // Only this path runs the script. Without the 404 page, every wrong address would run it too.
-    "run_worker_first": ["/api/*"],
+    // Only these paths run the script. Without the 404 page, every wrong address would run it too.
+    "run_worker_first": ["/api/*", "/admin/api"],
     "not_found_handling": "404-page"
   },
-  // Used by this game only. See stats/README.md.
-  "d1_databases": [{ "binding": "DB", "database_name": "buang-stats", "database_id": "bdfa2494-7c15-474f-8067-ef7eeee9ff88" }],
+  // Used by this game only. See stats/README.md and daily/README.md.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "buang-stats", "database_id": "bdfa2494-7c15-474f-8067-ef7eeee9ff88" },
+    { "binding": "DAILY_DB", "database_name": "buang-daily", "database_id": "266514e2-e312-44ce-9eff-292d112acb2b" }
+  ],
+  // Who may open the admin panel is decided by Cloudflare Access. Neither value is secret.
+  // Without them nobody gets in: see "How it is set up" in daily/README.md.
+  "vars": {
+    "ACCESS_TEAM": "lunasin.cloudflareaccess.com",
+    "ACCESS_AUD": "05b5b67399394dd831e05afc2a550f4f3ac289cfde4c8bdc0bcc4f0c0f5d5dab"
+  },
   // Per visitor address and minute. Roomy, because phones on one mobile network share addresses.
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } },
+    { "name": "DAILY_LIMIT", "namespace_id": "7302", "simple": { "limit": 120, "period": 60 } }
+  ],
   "routes": [
     { "pattern": "buang.my.id", "custom_domain": true },
     { "pattern": "www.buang.my.id", "custom_domain": true }

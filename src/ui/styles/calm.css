@@ -1,0 +1,6 @@
+/* For players who asked their device for less movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+  .popup { animation: fade 1.1s both !important; }
+  @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}

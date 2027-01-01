@@ -1,7 +1,7 @@
 import { fromBase32, toBase32 } from './base32'
 import { cleanName, type Challenge, type SharedThrow } from './challenge'
-import { GESTURE, ROUND, THROW, toTicks, type BinSpot } from './config'
-import { INPUT_SCALE } from './gesture'
+import { ROUND, toTicks, type BinSpot } from './config'
+import { INPUT_SCALE, isPossible } from './gesture'
 
 /**
  * Raise this when a change makes an old link play differently: item or physics numbers,
@@ -81,16 +81,9 @@ function readThrow(data: DataView): SharedThrow | null {
   const yaw = data.getInt16(17) / INPUT_SCALE.yaw
   const spin = data.getInt16(19) / INPUT_SCALE.spin
   const squeeze = data.getUint16(21) / INPUT_SCALE.squeeze
-  const possible =
-    spot !== undefined &&
-    index < MAX_THROWS &&
-    tick < toTicks(ROUND.seconds) &&
-    speed >= THROW.minSpeed && speed <= THROW.maxSpeed &&
-    // Rounding may add a hair to the largest angle.
-    Math.abs(yaw) <= GESTURE.maxAngle * THROW.yawScale + 0.001 &&
-    Math.abs(spin) <= THROW.maxSpin &&
-    squeeze <= 1
-  return possible ? { index, tick, spot, input: { speed, yaw, spin, squeeze } } : null
+  const input = { speed, yaw, spin, squeeze }
+  const possible = spot !== undefined && index < MAX_THROWS && tick < toTicks(ROUND.seconds) && isPossible(input)
+  return possible ? { index, tick, spot, input } : null
 }
 
 /** Catches cut or mistyped links (Fletcher-16). It does not stop someone faking a score. */
@@ -107,9 +100,14 @@ function checksum(bytes: Uint8Array): number {
 export const challengeUrl = (challenge: Challenge, page: { origin: string; pathname: string }) =>
   page.origin + page.pathname + PREFIX + encodeChallenge(challenge)
 
-export type LinkContent = { type: 'none' } | { type: 'invalid' } | { type: 'challenge'; challenge: Challenge }
+/** Opens today's round, whatever day the link was sent. */
+const DAILY_HASH = '#harian'
+export const dailyUrl = (page: { origin: string; pathname: string }) => page.origin + page.pathname + DAILY_HASH
+
+export type LinkContent = { type: 'none' } | { type: 'daily' } | { type: 'invalid' } | { type: 'challenge'; challenge: Challenge }
 
 export function readHash(hash: string): LinkContent {
+  if (hash === DAILY_HASH) return { type: 'daily' }
   if (!hash.startsWith(PREFIX)) return { type: 'none' }
   const challenge = decodeChallenge(hash.slice(PREFIX.length))
   return challenge ? { type: 'challenge', challenge } : { type: 'invalid' }

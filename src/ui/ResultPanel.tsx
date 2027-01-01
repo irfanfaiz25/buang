@@ -1,110 +1,96 @@
+import { useState } from 'react'
 import type { Challenge } from '../game/challenge'
 import type { Result, Rival } from '../game/game'
+import { Action } from './Action'
+import { BUTTER, LILAC } from './colors'
+import { icons } from './icons'
+import { Prizes } from './Prizes'
 import { ShareChallenge } from './ShareChallenge'
+import { Sticker } from './stickers/Sticker'
+import { Medal } from './stickers/shapes'
 import { formatNumber, strings } from './strings'
-import { useCountUp } from './useCountUp'
 
 interface Props {
   result: Result
   rival?: Rival
   onAgain: () => void
   onFreePlay: () => void
+  /** Opens today's challenge. */
+  onDaily: () => void
   createChallenge: (name: string) => Challenge | null
   /** Makes a video of the best throw. Missing when this browser cannot. */
   onVideo?: () => void
   videoProblem?: string
 }
 
-export function ResultPanel({ result, rival, onAgain, onFreePlay, createChallenge, onVideo, videoProblem }: Props) {
-  const { score, outcome, replayed } = result
-  const again = (
-    <>
-      <div className="row">
-        <button className={rival ? '' : 'primary'} onClick={onAgain}>
-          {rival ? strings.retry : strings.again}
-        </button>
-        {replayed && onVideo && <button onClick={onVideo}>{strings.makeVideo}</button>}
-      </div>
-      {videoProblem && <p role="alert">{videoProblem}</p>}
-    </>
-  )
-  const share = score > 0 && (
-    <ShareChallenge
-      label={rival ? strings.sendBack : strings.challenge}
-      message={outcome ? strings.replyMessage(score, outcome) : strings.message(score)}
-      primary={!!rival}
-      createChallenge={createChallenge}
-    />
-  )
+/** After a normal round, or one against a friend. */
+export function ResultPanel({ result, rival, onAgain, onFreePlay, onDaily, createChallenge, onVideo, videoProblem }: Props) {
+  const { score, hits, throws, replayed, newBest, best, bestStreak, outcome } = result
+  const [asking, setAsking] = useState(false)
+  const friend = rival?.name || strings.friend
+  const video = onVideo && <Action icon={icons.video} text={strings.videoShort} label={strings.makeVideo} onClick={onVideo} />
+  const problem = videoProblem && <p role="alert">{videoProblem}</p>
+
+  if (rival && outcome) {
+    return (
+      <Prizes
+        score={score}
+        hits={hits}
+        throws={throws}
+        replayed={replayed}
+        praise={newBest ? strings.newBest : null}
+        tapes={[strings.outcome(outcome, friend)]}
+        dock={
+          <>
+            {/* The most useful action comes first. */}
+            {score > 0 && <ShareChallenge label={strings.sendBack} message={strings.replyMessage(score, outcome)} createChallenge={createChallenge} />}
+            {problem}
+            <div className="acts">
+              <Action icon={icons.again} text={strings.retry} onClick={onAgain} />
+              {video}
+              <Action icon={icons.ball} text={strings.freePlay} onClick={onFreePlay} />
+            </div>
+          </>
+        }
+      >
+        <Sticker kind="rank rival" tilt={9} delay={0.6} picture={<Medal color={LILAC} />}>
+          <b>{formatNumber(rival.score)}</b>
+          <span className="name">{friend}</span>
+        </Sticker>
+      </Prizes>
+    )
+  }
   return (
-    <>
-      {replayed && (
-        <div className="banner">
-          <span>
-            {strings.replay}: +{formatNumber(replayed.points)}
-          </span>
-        </div>
-      )}
-      <section className="panel" aria-labelledby="result-title">
-        {rival && outcome ? (
-          <Versus score={score} rival={rival} title={strings.outcome(outcome, rival.name || strings.friend)} />
-        ) : (
-          <Solo result={result} />
-        )}
-        {/* The most useful action comes first. */}
-        {rival ? share : again}
-        {rival ? again : share}
-        {rival && (
-          <button className="quiet" onClick={onFreePlay}>
-            {strings.freePlay}
+    <Prizes
+      score={score}
+      hits={hits}
+      throws={throws}
+      replayed={replayed}
+      praise={newBest ? strings.newBest : null}
+      tapes={newBest || best === 0 ? [] : [`${strings.best} ${formatNumber(best)}`]}
+      dock={
+        <>
+          {asking && <ShareChallenge label={strings.challenge} message={strings.message(score)} createChallenge={createChallenge} />}
+          {problem}
+          <button className="primary" onClick={onAgain}>
+            {strings.again}
           </button>
-        )}
-      </section>
-    </>
-  )
-}
-
-function Solo({ result }: { result: Result }) {
-  const shown = useCountUp(result.score, 0.9, 0)
-  return (
-    <>
-      {result.newBest && <p className="new-best">{strings.newBest}</p>}
-      <h1 id="result-title">
-        <span className="sr-only">
-          {strings.score} {formatNumber(result.score)}
-        </span>
-        <span className="big-score" aria-hidden="true">
-          {formatNumber(shown)}
-        </span>
-      </h1>
-      <dl>
-        <Fact label={strings.hits} value={`${result.hits}/${result.throws}`} />
-        <Fact label={strings.streak} value={String(result.bestStreak)} />
-        <Fact label={strings.best} value={formatNumber(result.best)} />
-      </dl>
-    </>
-  )
-}
-
-function Versus({ score, rival, title }: { score: number; rival: Rival; title: string }) {
-  return (
-    <>
-      <h1 id="result-title" className="panel-title">
-        {title}
-      </h1>
-      <dl className="versus">
-        <Fact label={strings.you} value={formatNumber(score)} />
-        <Fact label={rival.name || strings.friend} value={formatNumber(rival.score)} />
-      </dl>
-    </>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
+          <div className="acts">
+            {score > 0 && !asking && (
+              <Action icon={icons.share} text={strings.challengeShort} label={strings.challenge} onClick={() => setAsking(true)} />
+            )}
+            {video}
+            <Action icon={icons.calendar} text={strings.daily.short} label={strings.daily.name} onClick={onDaily} />
+          </div>
+        </>
+      }
+    >
+      {bestStreak > 1 && (
+        <Sticker kind="rank streak" tilt={9} delay={0.6} picture={<Medal color={BUTTER} />}>
+          <b>{bestStreak}×</b>
+          {strings.inARow}
+        </Sticker>
+      )}
+    </Prizes>
   )
 }

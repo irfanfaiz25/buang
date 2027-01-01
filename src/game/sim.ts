@@ -1,9 +1,9 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { Euler, Quaternion } from 'three'
 import {
   BIN, BIN_SPOTS, FAN, GRAVITY, HAND, HIT_HOLD, ITEMS, ROOM, STEP,
   mix, type BinSpot, type ItemKind,
 } from './config'
+import { atan2, cos, length, sin, tan } from './exact-math'
 import { airAcceleration, assist, launchVelocity } from './flight'
 import type { ThrowInput } from './gesture'
 import { furnitureParts } from './furniture'
@@ -104,7 +104,7 @@ export class Sim {
     const { x, z } = BIN_SPOTS[spot]
     for (const item of this.items) {
       const p = item.body.translation()
-      const inTheWay = item.state === 'missed' && Math.hypot(p.x - x, p.z - z) < BIN.topRadius + 0.1
+      const inTheWay = item.state === 'missed' && length(p.x - x, p.z - z) < BIN.topRadius + 0.1
       if (item.state === 'hit' || inTheWay) this.remove(item)
     }
   }
@@ -174,7 +174,7 @@ export class Sim {
     item.prevRot = { ...body.rotation() }
     if (body.isSleeping()) return
     const v = body.linvel()
-    item.speed = Math.hypot(v.x, v.y, v.z)
+    item.speed = length(v.x, v.y, v.z)
     // Flutter and wind need open air: an item on the floor should come to rest.
     const airborne = item.grounded < 0 && item.inside === 0
     const a = airAcceleration(ITEMS[item.kind], v, {
@@ -221,7 +221,7 @@ export class Sim {
   private isInside(item: Item) {
     const p = item.body.translation()
     const { x, z } = BIN_SPOTS[this.binSpot]
-    return p.y < BIN.height && Math.hypot(p.x - x, p.z - z) < BIN.topRadius
+    return p.y < BIN.height && length(p.x - x, p.z - z) < BIN.topRadius
   }
 
   private trim(state: Item['state'], max: number) {
@@ -289,16 +289,17 @@ export class Sim {
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased())
     const { topRadius, bottomRadius, height, wall } = BIN
     const radius = (topRadius + bottomRadius) / 2
-    const tilt = Math.atan2(topRadius - bottomRadius, height)
-    const halfPanel = topRadius * Math.tan(Math.PI / BIN_SIDES)
+    const tilt = atan2(topRadius - bottomRadius, height)
+    const lean = { sin: sin(tilt / 2), cos: cos(tilt / 2) }
+    const halfPanel = topRadius * tan(Math.PI / BIN_SIDES)
     const add = (desc: RAPIER.ColliderDesc) => this.addSurface({ surface: 'bin' }, desc.setFriction(0.6).setRestitution(0.2), body)
     for (let i = 0; i < BIN_SIDES; i++) {
       const angle = (i / BIN_SIDES) * Math.PI * 2
-      const q = new Quaternion().setFromEuler(new Euler(tilt, angle, 0, 'YXZ'))
       add(
         RAPIER.ColliderDesc.cuboid(halfPanel, height / 2, wall / 2)
-          .setTranslation(Math.sin(angle) * radius, height / 2, Math.cos(angle) * radius)
-          .setRotation(q),
+          .setTranslation(sin(angle) * radius, height / 2, cos(angle) * radius)
+          // Leans outwards, then turns to its place in the ring.
+          .setRotation({ x: lean.sin * cos(angle / 2), y: lean.cos * sin(angle / 2), z: -lean.sin * sin(angle / 2), w: lean.cos * cos(angle / 2) }),
       )
     }
     add(RAPIER.ColliderDesc.cylinder(0.01, bottomRadius).setTranslation(0, 0.012, 0))

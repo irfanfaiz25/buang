@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buang! Uji kesamaan skor</title>
+    <style>
+      body { margin: 0; min-height: 100vh; padding: 32px 20px; box-sizing: border-box; background: #24211c; color: #fff; font: 17px/1.5 system-ui; }
+      body[data-result='same'] { background: #24565a; }
+      body[data-result='close'] { background: #7a5b12; }
+      body[data-result='different'], body[data-result='failed'] { background: #8a2a14; }
+      h1 { font-size: 30px; line-height: 1.2; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <p>Buang! Uji kesamaan skor</p>
+    <h1 id="status">Menyiapkan…</h1>
+    <pre id="report"></pre>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

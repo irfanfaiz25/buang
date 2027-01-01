@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Panel Buang!</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Panel Buang!</h1>
+      <button id="refresh" type="button">Muat ulang</button>
+    </header>
+    <p id="notice" role="status">Memuat…</p>
+    <main id="content" hidden>
+      <section aria-labelledby="state-title">
+        <h2 id="state-title">Kondisi</h2>
+        <dl id="state"></dl>
+        <div class="switch">
+          <p id="list-state"></p>
+          <button id="list-switch" type="button"></button>
+        </div>
+      </section>
+      <section aria-labelledby="scores-title">
+        <h2 id="scores-title">Papan skor</h2>
+        <div id="days" class="days" role="group" aria-label="Hari"></div>
+        <ol id="shown" class="scores"></ol>
+        <h3 id="removed-title">Tidak tampil</h3>
+        <ul id="removed" class="scores"></ul>
+      </section>
+      <section aria-labelledby="words-title">
+        <h2 id="words-title">Kata yang diblokir</h2>
+        <p class="note">Tambahan di luar daftar bawaan. Nama yang mengandung kata ini langsung disembunyikan, jadi hindari kata pendek: "tai" juga ada di "santai".</p>
+        <ul id="words" class="words"></ul>
+        <form id="add-word">
+          <label for="word">Kata baru</label>
+          <div>
+            <input id="word" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" required />
+            <button>Blokir</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

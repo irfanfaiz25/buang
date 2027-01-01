@@ -4,6 +4,8 @@ import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
 import { ChallengeIntro } from './ChallengeIntro'
+import { DailyButton } from './DailyButton'
+import { DailyScreen, DailyWaiting } from './DailyScreen'
 import { FpsTest } from './FpsTest'
 import { Hud } from './Hud'
 import { Logo } from './Logo'
@@ -14,6 +16,7 @@ import { FirstPicture } from './scene/FirstPicture'
 import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
 import { canRecord } from './record-film'
+import { Watching } from './Watching'
 import { usePicture } from './usePicture'
 import { useThrowGesture } from './useThrowGesture'
 
@@ -27,6 +30,8 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const picture = usePicture(view)
   /** A video of the best throw covers everything else. */
   const [video, setVideo] = useState(false)
+  /** The player's place for the end card. Fixed when the recording starts. */
+  const [rank, setRank] = useState<string>()
   const [videoProblem, setVideoProblem] = useState<string>()
   const closeVideo = useCallback((problem?: string) => {
     setVideo(false)
@@ -41,6 +46,9 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       // R must stay a letter while typing a nickname.
       if (e.target instanceof HTMLInputElement) return
+      // A slip of the finger must not cost a try of the day.
+      const { daily, screen, phase } = game.getView()
+      if (daily && screen === 'play' && phase !== 'ready') return
       if (e.key.toLowerCase() === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) game.restart()
     }
     window.addEventListener('keydown', onKey)
@@ -50,7 +58,13 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   // The title shows until the first throw of the visit, then only between rounds.
   const started = useRef(false)
   if (view.phase !== 'ready') started.current = true
-  const title = view.screen !== 'play' || (!started.current && !link.invalid)
+  const onVideo = view.result?.replayed && canRecord() ? (place?: string) => {
+    setRank(place)
+    setVideo(true)
+  } : undefined
+  const title = view.screen === 'play' && !started.current && !link.invalid
+  /** Before the first throw there is nothing to count yet, only something to beat. */
+  const counting = view.screen === 'play' && (!title || !!view.rival || !!view.daily)
 
   return (
     <>
@@ -64,7 +78,7 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           <FirstPicture onReady={onReady} />
         </Canvas>
       </div>
-      {title && !video && <Logo className={view.screen === 'play' ? '' : 'small'} />}
+      {title && !view.daily && !view.rival && <Logo />}
       {view.screen === 'intro' && view.rival && (
         <ChallengeIntro
           rival={view.rival}
@@ -73,26 +87,49 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           onFreePlay={link.leave}
         />
       )}
-      {view.screen === 'play' && <Hud view={view} invalidLink={link.invalid} />}
+      {view.watching && <Watching champion={view.watching} onBack={() => game.endWatching()} />}
+      {view.screen === 'daily' &&
+        (view.daily ? (
+          // Stays there, so the player comes back to the same list.
+          <div hidden={!!view.watching}>
+            <DailyScreen game={game} daily={view.daily} onFreePlay={link.leave} />
+          </div>
+        ) : (
+          <DailyWaiting state={view.waiting ?? 'loading'} onRetry={() => void game.openDaily()} onFreePlay={link.leave} />
+        ))}
+      {title && !view.rival && !view.daily && <DailyButton game={game} />}
+      {view.screen === 'play' && <Hud view={view} counting={counting} invalidLink={link.invalid} />}
       {view.screen === 'result' && view.result && (
         <>
-          <div hidden={video}>
-            <ResultPanel
-              result={view.result}
-              rival={view.rival}
-              onAgain={() => game.restart()}
-              onFreePlay={link.leave}
-              createChallenge={(name) => game.createChallenge(name)}
-              onVideo={canRecord() ? () => setVideo(true) : undefined}
-              videoProblem={videoProblem}
-            />
+          <div hidden={video || !!view.watching}>
+            {view.daily ? (
+              <DailyScreen
+                game={game}
+                daily={view.daily}
+                result={view.result}
+                onFreePlay={link.leave}
+                onVideo={onVideo}
+                videoProblem={videoProblem}
+              />
+            ) : (
+              <ResultPanel
+                result={view.result}
+                rival={view.rival}
+                onAgain={() => game.restart()}
+                onFreePlay={link.leave}
+                onDaily={() => void game.openDaily()}
+                createChallenge={(name) => game.createChallenge(name)}
+                onVideo={onVideo && (() => onVideo())}
+                videoProblem={videoProblem}
+              />
+            )}
           </div>
           {video && view.result.replayed && (
-            <VideoMaker game={game} result={view.result} best={view.result.replayed} onClose={closeVideo} />
+            <VideoMaker game={game} result={view.result} best={view.result.replayed} rank={rank} onClose={closeVideo} />
           )}
         </>
       )}
-      {!video && <SoundButton />}
+      {!video && <SoundButton aside={!counting} />}
       {debug === 'fps' && <FpsTest view={view} />}
       {debug === '' && <DebugInfo view={view} />}
     </>
