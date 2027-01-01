@@ -6,11 +6,21 @@ import { Game } from './game/game'
 import { App } from './ui/App'
 import { AssetsProvider, loadAssets } from './ui/assets'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { Logo } from './ui/Logo'
 import { strings } from './ui/strings'
 import './ui/style.css'
 
 const root = createRoot(document.getElementById('root')!)
-root.render(<p className="hint">{strings.loading}</p>)
+root.render(<Notice text={strings.loading} />)
+
+function Notice({ text }: { text: string }) {
+  return (
+    <div className="notice">
+      <Logo />
+      <p>{text}</p>
+    </div>
+  )
+}
 
 Promise.all([loadAssets(), RAPIER.init()])
   .then(([assets]) => {
@@ -28,5 +38,5 @@ Promise.all([loadAssets(), RAPIER.init()])
   })
   .catch((error) => {
     console.error(error)
-    root.render(<p className="hint">{strings.failed}</p>)
+    root.render(<Notice text={strings.failed} />)
   })

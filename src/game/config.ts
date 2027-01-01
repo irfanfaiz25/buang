@@ -162,6 +162,22 @@ export const SCORE = {
   knock: 2,
 }
 
+/** The last item of a round lands in slow motion. */
+export const FINALE = {
+  /** Fraction of normal speed. */
+  pace: 0.22,
+  /** Starts this close to the bin: metres to the side, and above its rim. */
+  reach: 0.75,
+  height: 0.75,
+  /** Never slower than this for longer (seconds), for items that dance on the rim. */
+  maxSeconds: 1.6,
+  /** How quickly the pace changes. */
+  ease: 14,
+  /** Wait before the result (seconds), so the last hit can be enjoyed. Shorter after a miss. */
+  celebrate: 1.1,
+  sigh: 0.4,
+}
+
 export const HIT_HOLD = 0.3
 export const NEXT_ITEM_DELAY = 0.4
 

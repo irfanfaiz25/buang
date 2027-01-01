@@ -25,7 +25,7 @@ export function Fan({ game }: { game: Game }) {
     const turn = -fanAngle(game.sim.tick)
     fan.head.rotation.y = turn
     // Turn with the head first, then spin around its axis.
-    fan.blades.rotation.set(fan.blades.rotation.x + delta * SPIN, turn, 0, 'YXZ')
+    fan.blades.rotation.set(fan.blades.rotation.x + delta * game.pace * SPIN, turn, 0, 'YXZ')
     if (!streaks.current) return
     streaks.current.rotation.y = turn
     // Faint streaks travel along the beam so the player can read the wind.

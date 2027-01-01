@@ -2,7 +2,7 @@
 
 First-person 3D trash-throwing game for the browser. See [docs/concept-v1.md](docs/concept-v1.md).
 
-Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, its furniture, the bin, all items and the player's hands have their final look, and every round opens with two hands crumpling a failed test. Trash bounces off the furniture. Sounds are real recordings; the ibu kos has no voice yet.
+Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, its furniture, the bin, all items and the player's hands have their final look, and every round opens with two hands crumpling a failed test. Trash bounces off the furniture. Sounds are real recordings; the ibu kos has no voice yet. Hits show their points at the bin, and the last item of a round lands in slow motion.
 
 ## Run
 
@@ -47,6 +47,8 @@ Challenge links point at the address they were sent from. When the game moves to
 | `src/ui/` | 3D scene, interface and player-facing text |
 | `src/ui/assets.ts` | Loads the models and textures in `src/assets` |
 | `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
+| `src/game/finale.ts` | When the last item gets slow motion. Only slows what is drawn, never the physics steps |
+| `src/ui/scene/HitBurst.tsx`, `src/ui/HitPopup.tsx` | What a hit looks like |
 | `src/audio/sound.ts` | What everything sounds like and how loud. Tune here |
 | `src/audio/mixer.ts`, `sprite.ts` | Loads and plays the recordings |
 | `sound/` | Recordings and the script that cuts them, see [sound/README.md](sound/README.md) |

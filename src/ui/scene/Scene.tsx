@@ -2,6 +2,7 @@ import type { Game } from '../../game/game'
 import { Bin } from './Bin'
 import { CameraRig } from './CameraRig'
 import { Fan } from './Fan'
+import { HitBurst } from './HitBurst'
 import { Hand } from './Hand'
 import { ItemShadows } from './ItemShadows'
 import { ThrownItems } from './Items'
@@ -17,6 +18,7 @@ export function Scene({ game }: { game: Game }) {
       <Room />
       <Fan game={game} />
       <Bin game={game} />
+      <HitBurst game={game} />
       <ItemShadows game={game} />
       <Hand game={game} />
     </>

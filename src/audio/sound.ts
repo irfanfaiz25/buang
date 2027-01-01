@@ -79,6 +79,8 @@ export const sound = {
     mixer.note(784, { volume: 0.2, seconds: 0.7 })
     mixer.note(523, { volume: 0.22, seconds: 1.1, delay: 0.22 })
   },
+  /** Slow motion drags the sound along, but only halfway: too deep turns into rumble. */
+  pace: (pace: number) => mixer.setSpeed(0.45 + 0.55 * pace),
   /** Louder when it blows this way. angle as in fanAngle. */
   fan(angle: number) {
     const facing = (1 + Math.cos(angle - FAN_TO_PLAYER)) / 2

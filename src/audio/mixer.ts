@@ -32,9 +32,10 @@ class Mixer {
   private bank?: AudioBuffer
   private shift = 0
   private readonly loops = new Map<LoopName, AudioBuffer>()
-  private readonly running = new Map<LoopName, { gain: GainNode; pan: StereoPannerNode }>()
+  private readonly running = new Map<LoopName, { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode }>()
   private readonly last = new Map<ClipName, number>()
   private silent = false
+  private speed = 1
 
   /** Downloads and unpacks everything ahead of time, so the first sound is not late. */
   async load() {
@@ -95,7 +96,7 @@ class Mixer {
     const source = out.ctx.createBufferSource()
     source.buffer = this.bank
     // A few percent off each time: no two real sounds are equal.
-    source.playbackRate.value = rate * (0.96 + Math.random() * 0.08)
+    source.playbackRate.value = rate * this.speed * (0.96 + Math.random() * 0.08)
     const gain = out.ctx.createGain()
     gain.gain.value = volume
     const place = out.ctx.createStereoPanner()
@@ -131,6 +132,13 @@ class Mixer {
     loop.pan.pan.value = pan
   }
 
+  /** Plays everything slower and deeper, for slow motion. 1 is normal. */
+  setSpeed(speed: number) {
+    if (speed === this.speed) return
+    this.speed = speed
+    for (const { source } of this.running.values()) source.playbackRate.value = speed
+  }
+
   private ready() {
     const { ctx, master } = this
     return ctx && master && ctx.state === 'running' && !this.silent ? { ctx, master } : null
@@ -151,7 +159,7 @@ class Mixer {
       const pan = this.ctx.createStereoPanner()
       source.connect(gain).connect(pan).connect(this.master)
       source.start(0, start)
-      this.running.set(name, { gain, pan })
+      this.running.set(name, { source, gain, pan })
     }
   }
 

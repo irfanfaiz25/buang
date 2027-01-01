@@ -4,6 +4,7 @@ import type { Game } from '../../game/game'
 import type { Round } from '../../game/round'
 import { sound } from '../../audio/sound'
 import type { Assets } from '../assets'
+import { prefersCalm } from '../calm'
 import { OPENING_SECONDS, cracklesBetween, openingMotion } from '../opening-motion'
 import { HOLDS, bend, holdAt, leftHand } from './hand-rig'
 
@@ -56,7 +57,7 @@ export class Opening {
     }
     if (game.round !== this.round) {
       this.round = game.round
-      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const calm = prefersCalm()
       this.time = calm || game.round.item !== 'paper' ? OPENING_SECONDS : 0
     }
     const before = this.time
