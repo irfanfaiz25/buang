@@ -29,6 +29,8 @@ The results in `src/assets` are committed, so building the game does not need Bl
 
 `logo.mjs` draws `public/logo.svg` and `public/icon.svg`. It is run by hand, see the top of the file. `public/icon-180.png` is the icon at 180 pixels, for iPhones. The loading screen in `index.html` shows the same logo.
 
+`preview/preview.html` is the picture that chat apps show with a link. `scene.jpg` is a photo of the game itself. To make `public/preview.jpg` again, open the page in a browser at 1200 × 630 and save a screenshot as JPEG, below 300 KB. Apps remember the picture by its address, so give a changed one a new name in `index.html`.
+
 Sizes come from `src/game/config.ts`. After changing `ROOM`, `BIN`, `FURNITURE`, `DOOR`, `FAN` or the size of an item there, run `npm run art`. `tests/art.test.ts` fails until models and physics match again.
 
 ## How the light works
