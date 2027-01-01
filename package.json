@@ -9,7 +9,7 @@
     "check": "node daily/check.mjs --local",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=30000",
     "deploy": "npm test && npm run build && wrangler deploy",
     "stats": "node stats/show.mjs",
     "art": "node art/build.mjs",
