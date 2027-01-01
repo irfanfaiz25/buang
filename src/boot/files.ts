@@ -5,6 +5,7 @@ import binUrl from '../assets/bin.glb?url'
 import canUrl from '../assets/can.glb?url'
 import fanUrl from '../assets/fan.glb?url'
 import handUrl from '../assets/hand.glb?url'
+import ibuKosUrl from '../assets/ibu-kos.glb?url'
 import pageUrl from '../assets/page.glb?url'
 import paperUrl from '../assets/paper.glb?url'
 import roomEnvUrl from '../assets/room-env.hdr?url'
@@ -25,6 +26,7 @@ export const FILES = {
   'page.glb': pageUrl,
   'hand.glb': handUrl,
   'fan.glb': fanUrl,
+  'ibu-kos.glb': ibuKosUrl,
 }
 
 export type FileName = keyof typeof FILES

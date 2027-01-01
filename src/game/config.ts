@@ -163,8 +163,11 @@ export const VISIT = {
   reward: 5,
   /** Throws this soon after the door opens are forgiven. */
   grace: 0.3,
-  /** How close to the back wall something must come to hit her (metres). */
-  doorwayDepth: 0.25,
+  /**
+   * How close to the back wall something must come to hit her (metres). Includes its own size, and
+   * the distance a hard throw covers in one tick, because impacts report where it was just before.
+   */
+  doorwayDepth: 0.4,
 }
 
 export const SCORE = {

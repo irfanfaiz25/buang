@@ -22,12 +22,26 @@ it('knocks twice, and is done before the door opens', () => {
 })
 
 it('scolds when she saw something, praises when she did not, and is silent otherwise', () => {
+  const said = () => heard().filter((name) => name.startsWith('kos'))
   for (const phase of ['watching', 'leaving', 'none'] as const) sound.visit(phase)
-  expect(heard()).toEqual([])
+  expect(said()).toEqual([])
   sound.visit('caught')
-  expect(heard()).toEqual(['kos-angry'])
+  expect(said()).toEqual(['kos-angry'])
   sound.visit('reward')
-  expect(heard()).toEqual(['kos-angry', 'kos-happy'])
+  expect(said()).toEqual(['kos-angry', 'kos-happy'])
+})
+
+it('opens and closes the door once per look', () => {
+  for (const phase of ['watching', 'leaving', 'watching', 'caught', 'none', 'none'] as const) sound.visit(phase)
+  expect(heard().filter((name) => name.startsWith('door'))).toEqual(['door-open', 'door-creak', 'door-open', 'door-close'])
+})
+
+it('praises after the door has closed', () => {
+  sound.visit('watching')
+  sound.visit('reward')
+  const delay = (clip: string) => play.mock.calls.find(([name]) => name === clip)?.[1]?.delay ?? 0
+  expect(heard()).toContain('door-close')
+  expect(delay('kos-happy')).toBeGreaterThan(delay('door-close'))
 })
 
 it('is gone in a new round', () => {

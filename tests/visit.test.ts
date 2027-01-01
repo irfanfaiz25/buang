@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { DOOR, ROOM, STEP, VISIT, toTicks } from '../src/game/config'
+import { DOOR, ROOM, STEP, THROW, VISIT, toTicks } from '../src/game/config'
 import { createPlan } from '../src/game/plan'
 import { Round, type RoundEvent } from '../src/game/round'
 import { inDoorway, seesThrow, visitPhase, type Visit } from '../src/game/visit'
@@ -139,6 +139,21 @@ describe('in a round', () => {
     expect(record.seen).toBeUndefined()
     expect(round.visit).toBe('caught')
     round.dispose()
+  })
+
+  it('feels every throw that reaches her, soft or hard', () => {
+    for (const speed of [6.4, 6.8, 7.1, THROW.maxSpeed]) {
+      const { round, until } = start()
+      until(looks[0].from + toTicks(VISIT.grace) + 1)
+      const events: RoundEvent[] = []
+      const at = round.throwItem({ speed, yaw: -0.14, spin: 0, squeeze: 1 })!.tick
+      while (round.sim.tick < at + toTicks(1.2)) events.push(...round.step())
+      const wall = events.find((event) => event.type === 'impact' && event.surface !== 'floor')
+      if (!wall) throw new Error(`Nothing was hit at ${speed} m/s`)
+      expect(round.struckAt, `${speed} m/s`).toBeGreaterThan(at)
+      expect(wall).toMatchObject({ surface: 'soft' })
+      round.dispose()
+    }
   })
 
   it('has nobody at the door before the knock', () => {

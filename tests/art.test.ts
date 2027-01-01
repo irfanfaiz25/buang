@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { BIN, DOOR, FAN, FURNITURE, ITEMS, ROOM, SQUEEZE_STAGES, mix } from '../src/game/config'
 import { ShaderLib } from 'three'
 import { furnitureParts } from '../src/game/furniture'
-import { PAGE_SHAPES } from '../src/ui/assets'
+import { FACE_SHAPES, PAGE_SHAPES } from '../src/ui/assets'
 import { heldShade } from '../src/ui/scene/hand-material'
 import { lightChunk, reflectionChunk } from '../src/ui/scene/room-material'
 
@@ -87,6 +87,22 @@ describe('models match the physics', () => {
     expect(max[0]).toBeGreaterThan(DOOR.x[1])
     // Room for the door to swing open.
     expect(ROOM.back - min[2]).toBeGreaterThan(DOOR.x[1] - DOOR.x[0] + 0.2)
+  })
+
+  it('ibu kos', () => {
+    const kos = readGlb('ibu-kos.glb')
+    const origin = (name: string) => kos.nodes.find((n) => n.name === name)!.translation ?? [0, 0, 0]
+    const body = bounds(kos, 'body')
+    expect(body.min[1]).toBeCloseTo(0, 1)
+    // With curlers she fits under the door.
+    expect(origin('head')[1] + bounds(kos, 'head').max[1]).toBeLessThan(DOOR.height - 0.1)
+    expect(body.max[0] - body.min[0]).toBeLessThan(DOOR.x[1] - DOOR.x[0])
+    // The face turns with the head.
+    expect(origin('face')).toEqual(origin('head'))
+    expect(kos.meshes.find((m) => m.extras?.targetNames)?.extras?.targetNames).toEqual(FACE_SHAPES)
+    // Color and shade are stored per point.
+    for (const { primitives } of kos.meshes) for (const p of primitives) expect(p.attributes).toHaveProperty('COLOR_0')
+    expect(statSync(file('ibu-kos.glb')).size).toBeLessThan(700 * 1024)
   })
 
   it('fan', () => {
@@ -186,8 +202,8 @@ describe('light', () => {
 })
 
 it('keeps the art small enough for phones', () => {
-  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'page.glb', 'can.glb', 'bag.glb', 'hand.glb', 'fan.glb']
+  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'page.glb', 'can.glb', 'bag.glb', 'hand.glb', 'fan.glb', 'ibu-kos.glb']
   const total = names.reduce((sum, name) => sum + statSync(file(name)).size, 0)
-  // The code is about 2 MB; together they must stay well below the 8 MB target.
-  expect(total).toBeLessThan(5 * 1024 * 1024)
+  // Code and physics are about 1 MB when compressed; together they must stay well below the 8 MB target.
+  expect(total).toBeLessThan(5.6 * 1024 * 1024)
 })

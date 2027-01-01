@@ -11,7 +11,7 @@ The results in `src/assets` are committed, so building the game does not need ff
 - `build.mjs` lists which seconds of which recording are used. Every short sound has a few versions, and the game never plays the same one twice in a row.
 - All short sounds sit in one file, `sounds.mp3`. It starts with a click that the game never plays: browsers remove different amounts of the silence that MP3 adds, and the click shows how much.
 - `street.mp3` and `fan.mp3` repeat without a seam.
-- The ibu kos lines go through the `DOOR` filter. The recordings themselves are dry.
+- The ibu kos scolds in the open door (`DOORWAY` filter) and praises through the closed one (`DOOR`). The recordings themselves are dry.
 - Volumes are set in `src/audio/sound.ts`, not here.
 - The notes for hits, the last seconds and the end of a round are made in code. They are signals, not things in the room.
 
@@ -42,6 +42,10 @@ All from Freesound under CC0, except the ibu kos, checked on each sound's own pa
 | `108521.ogg` | Mattress and clothes | [Pillow hit.wav](https://freesound.org/people/bsmacbride/sounds/108521/) | bsmacbride |
 | `855312.ogg` | Furniture and walls | [Thick Wooden Thuds](https://freesound.org/people/GammaGool/sounds/855312/) | GammaGool |
 | `571671.ogg` | Ibu kos at the door | [Knock on Door 2](https://freesound.org/people/NachtmahrTV/sounds/571671/) | NachtmahrTV |
+| `216878.ogg` | Door opening | [Squeaky door opened quickly.wav](https://freesound.org/people/CastIronCarousel/sounds/216878/) | CastIronCarousel |
+| `367052.ogg` | Door opening, creaking | [Wooden door creaking](https://freesound.org/people/TheBuilder15/sounds/367052/) | TheBuilder15 |
+| `213404.ogg` | Door closing | [WoodDoorCloseLatch.wav](https://freesound.org/people/chewiesmissus/sounds/213404/) | chewiesmissus |
+| `125958.ogg` | Door closing | [Wooden door open-close](https://freesound.org/people/Ryding/sounds/125958/) | Ryding |
 | `567314.ogg` | Street outside, recorded in Jakarta. Seconds 88 to 116 | [birds, motorcycle, traffic, roosters, wind in palm trees Jakarta INDONESIA 940316.flac](https://freesound.org/people/TRP/sounds/567314/) | TRP |
-| `kos-*.m4a` | Ibu kos behind the door: three complaints, and one line for a hit | Recorded for this game, not CC0 | Supplied by the project owner |
+| `kos-*.m4a` | Ibu kos: three complaints, and one line for a player who kept still | Recorded for this game, not CC0 | Supplied by the project owner |
 | `170870.ogg` | Fan. Seconds 10 to 20 | [Electric Fan 01](https://freesound.org/people/unfa/sounds/170870/) | unfa |

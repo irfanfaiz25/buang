@@ -28,20 +28,25 @@ const CLIPS = {
   soft: [[582114, 0.18, 0.22], [872227, 0.01, 0.3], [108521, 2.74, 0.22]],
   wood: [[855312, 0.11, 0.22], [855312, 1.11, 0.22], [855312, 3.11, 0.22]],
   knock: [[571671, 1.28, 0.75], [571671, 4.86, 0.75]],
+  'door-open': [[216878, 0.27, 0.32], [367052, 0.55, 0.7]],
+  'door-creak': [[367052, 1.3, 0.8]],
+  'door-close': [[213404, 0.17, 0.45], [125958, 1.86, 0.6]],
   'kos-angry': [['kos-berisik', 0.23, 0.76], ['kos-beresin', 0.27, 1.68], ['kos-uang', 0.15, 1.16]],
   'kos-happy': [['kos-gitu-dong', 0.15, 1.57]],
 }
+/** The ibu kos in the open door: less noise and even loudness, with a little of the room. */
+const DOORWAY = ['highpass=f=130', 'afftdn=nr=12:nf=-45', 'acompressor=threshold=0.08:ratio=3:attack=5:release=80:makeup=2', 'aecho=0.9:0.8:13|29:0.18|0.1'].join(',')
 /**
- * The ibu kos speaks through a closed door: less noise, even loudness, dull highs and a small hallway.
+ * And through the closed door: less noise, even loudness, dull highs and a small hallway.
  * Not duller than this, or her words get lost on a phone speaker.
  */
 const DOOR = [
   'highpass=f=170', 'afftdn=nr=12:nf=-45', 'acompressor=threshold=0.08:ratio=3:attack=5:release=80:makeup=2',
   'lowpass=f=1700:p=1', 'equalizer=f=450:t=q:w=1:g=3', 'aecho=0.9:0.8:19|37|61:0.28|0.2|0.12',
 ].join(',')
-/** Recordings with a hum below their real sound, and the ones behind the door. */
+/** Recordings with a hum below their real sound, and the ones of the ibu kos. */
 const FILTERS = {
-  'kos-berisik': DOOR, 'kos-beresin': DOOR, 'kos-uang': DOOR, 'kos-gitu-dong': DOOR,
+  'kos-berisik': DOORWAY, 'kos-beresin': DOORWAY, 'kos-uang': DOORWAY, 'kos-gitu-dong': DOOR,
   663672: 'highpass=f=250,highpass=f=250', 365520: 'highpass=f=150', 851248: 'highpass=f=120',
 }
 /** filter is for ffmpeg. The street is heard through a window; the fan was recorded far too close, which makes it boom. */

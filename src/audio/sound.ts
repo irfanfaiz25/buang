@@ -65,6 +65,7 @@ export const loudness = (speed: number, distance: number) => clamp(speed / 5, 0,
 const DOOR_PAN = -0.25
 /** What she still has to say or knock in this visit. */
 let pending: ((() => void) | undefined)[] = []
+let doorOpen = false
 
 export const sound = {
   squeeze: (kind: ItemKind) => mixer.play(`squeeze-${kind}`, { volume: kind === 'can' ? 0.6 : 0.55 }),
@@ -84,8 +85,14 @@ export const sound = {
     mixer.note(note * 1.5, { volume: 0.12, delay: 0.14 })
   },
   binMoved: () => mixer.play('bin-move', { volume: 0.5, rate: 0.9 }),
-  /** The ibu kos at the door. She is silent while she looks: the player has to watch her. */
+  /** The ibu kos at the door. She is silent while she looks: the player has to watch her. Only the door is heard. */
   visit(phase: VisitPhase) {
+    const here = phase === 'watching' || phase === 'caught'
+    if (phase === 'watching') pending.push(mixer.play('door-open', { volume: 0.7, pan: DOOR_PAN }))
+    else if (phase === 'leaving') pending.push(mixer.play('door-creak', { volume: 0.5, pan: DOOR_PAN }))
+    else if (doorOpen && !here) pending.push(mixer.play('door-close', { volume: 0.8, pan: DOOR_PAN }))
+    doorOpen = here || phase === 'leaving'
+
     if (phase === 'knock') {
       // Twice: she is not patient.
       pending = [
@@ -95,13 +102,14 @@ export const sound = {
     } else if (phase === 'caught') {
       pending.push(mixer.play('kos-angry', { volume: 1.5, pan: DOOR_PAN, delay: 0.15 }))
     } else if (phase === 'reward') {
-      pending.push(mixer.play('kos-happy', { volume: 1.3, pan: DOOR_PAN }))
+      pending.push(mixer.play('kos-happy', { volume: 1.3, pan: DOOR_PAN, delay: 0.5 }))
     }
   },
   /** For a new round: what she still wanted to say belongs to the old one. */
   endVisit() {
     pending.forEach((stop) => stop?.())
     pending = []
+    doorOpen = false
   },
   tick: () => mixer.note(1320, { volume: 0.08, seconds: 0.08 }),
   timeUp() {

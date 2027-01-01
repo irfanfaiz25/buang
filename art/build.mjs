@@ -1,7 +1,7 @@
 /**
  * Rebuilds the 3D assets in src/assets with Blender.
  *   npm run art              everything, final quality
- *   npm run art -- room      only some parts: room, bin, paper, page, can, bag, hand, fan
+ *   npm run art -- room      only some parts: room, bin, paper, page, can, bag, hand, fan, ibu_kos
  *   npm run art -- --draft   fast and noisy, to check a change
  */
 import { spawnSync } from 'node:child_process'
@@ -13,7 +13,7 @@ import { BIN, DOOR, FAN, FURNITURE, ITEMS, ROOM, SQUEEZE_STAGES } from '../src/g
 
 const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, '../src/assets')
-const parts = ['room', 'bin', 'paper', 'page', 'can', 'bag', 'hand', 'fan']
+const parts = ['room', 'bin', 'paper', 'page', 'can', 'bag', 'hand', 'fan', 'ibu_kos']
 const args = process.argv.slice(2)
 const draft = args.includes('--draft')
 const wanted = args.filter((arg) => arg !== '--draft')

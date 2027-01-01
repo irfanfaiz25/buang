@@ -1,6 +1,6 @@
 # Buang! version 2
 
-Status: part 1, steps 1 and 2 are built (rules, door and hallway). The figure is still a stand-in. Nothing of version 2 is released. Builds on [concept-v1.md](concept-v1.md).
+Status: part 1, steps 1 to 3 are built (rules, door and hallway, the ibu kos with her poses and sounds). Nothing of version 2 is released. Builds on [concept-v1.md](concept-v1.md).
 
 Goal: moments worth recording, and a reason to come back tomorrow. In this order, each released on its own:
 
@@ -34,7 +34,7 @@ Numbers are starting points, to be tuned by playing. They live in `VISIT` in `sr
 - The timing and the caught rule live in `plan.ts` and `round.ts`, without drawing, so tests play them like everything else.
 - The back wall stays closed for the physics. The open door is only a picture, so nothing can fly out of the room.
 - The door, with the clothes that hang on it, becomes its own model with a hinge and opens outward. The room gets new baked light and a dark hallway behind the door.
-- She is one light model with a few poses (peek, watch, angry, hit), made by a Blender script like the other art. Budget: 600 KB. The first download stays below 8 MB.
+- She is one light model with a few poses (peek, watch, angry, hit), made by a Blender script like the other art. Budget: 700 KB. The first download stays below 8 MB.
 - `CHALLENGE_VERSION` becomes 3. Older challenge links then show the existing message and a normal round.
 
 ### Steps

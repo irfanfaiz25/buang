@@ -49,6 +49,8 @@ export class Round {
   streak = 0
   bestStreak = 0
   hits = 0
+  /** Tick at which something last hit the ibu kos. */
+  struckAt = -Infinity
   private readonly plan: Plan
   private readonly records = new Map<Item, ThrowRecord>()
   private cooldownTicks = 0
@@ -115,8 +117,14 @@ export class Round {
     for (const event of this.sim.step()) {
       if (event.type === 'impact') {
         const { x, z } = event.at
-        if (this.visit === 'watching' && inDoorway(event.at)) this.catchPlayer()
-        events.push({ type: 'impact', kind: event.item.kind, surface: event.surface, speed: event.speed, at: { x, z } })
+        const struck = (this.visit === 'watching' || this.visit === 'caught') && event.surface !== 'floor' && inDoorway(event.at)
+        if (struck) {
+          this.catchPlayer()
+          this.struckAt = this.sim.tick
+        }
+        // She is softer than the wall behind the doorway.
+        const surface = struck ? 'soft' : event.surface
+        events.push({ type: 'impact', kind: event.item.kind, surface, speed: event.speed, at: { x, z } })
       } else if (event.type === 'hit') {
         events.push(this.onHit(event.item))
       } else {

@@ -1,74 +1,54 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import type { Group } from 'three'
+import { MathUtils, type Group } from 'three'
 import { DOOR, ROOM } from '../../game/config'
 import type { Game } from '../../game/game'
-import type { VisitPhase } from '../../game/visit'
+import { useAssets } from '../assets'
+import { isStunned, poseAt, type Pose } from './ibu-kos-poses'
 
-/** How far she has come in: 0 is out of sight beside the door, 1 is looking in. */
-const SHOWN: Record<VisitPhase, number> = { none: 0, knock: 0, watching: 1, leaving: 0.3, caught: 1, reward: 0 }
-/** A little slower than the door, which has to make way for her. */
+/** Where she stands while she watches, and where nobody can see her. She comes from the side that opens first. */
+const INSIDE = DOOR.x[1] - 0.27
+const HIDDEN = DOOR.x[1] + 0.46
+/** Behind the doorway, as the wall is closed for everything that is thrown. */
+const DEPTH = ROOM.back - 0.24
+/** Turned to the player, who is right of the door. */
+const FACING = Math.atan2(-INSIDE, -DEPTH)
+
+/** How quickly she changes pose. The door, which has to make way for her, is a little faster. */
 const EASE = 11
+const FLINCH = 30
 
-const MIDDLE = (DOOR.x[0] + DOOR.x[1]) / 2
-/** She comes from the side where the door opens first. */
-const HIDDEN = DOOR.x[1] + 0.35
-/** Just behind the doorway. */
-const DEPTH = ROOM.back - 0.2
-
-/** Stand-in made of simple shapes, to try the rules. The final figure replaces this whole file. */
+/** The ibu kos at the door. The rules live in the round; this only shows them. */
 export function IbuKos({ game }: { game: Game }) {
-  const body = useRef<Group>(null)
-  const shown = useRef(0)
+  const { ibuKos } = useAssets()
+  const place = useRef<Group>(null)
+  const now = useRef<Pose>({ ...poseAt('none', 0, -Infinity) })
 
   useFrame((_, delta) => {
-    if (!body.current) return
-    const visit = game.round.visit
-    shown.current += ((game.replay ? 0 : SHOWN[visit]) - shown.current) * (1 - Math.exp(-delta * EASE))
-    const s = shown.current
-    body.current.visible = s > 0.01
-    body.current.position.x = HIDDEN + (MIDDLE + 0.1 - HIDDEN) * s
-    body.current.rotation.z = visit === 'caught' ? Math.sin(performance.now() / 45) * 0.06 : 0.1 * s
+    if (!place.current) return
+    const { round, replay } = game
+    const { tick } = round.sim
+    // A replay shows the room without visitors.
+    const target = poseAt(replay ? 'none' : round.visit, tick, round.struckAt)
+    const share = 1 - Math.exp(-delta * (isStunned(tick, round.struckAt) ? FLINCH : EASE))
+    const pose = now.current
+    for (const key of Object.keys(pose) as (keyof Pose)[]) pose[key] = MathUtils.lerp(pose[key], target[key], share)
+    // A blink is over before she would have started it.
+    pose.shut = target.shut
+
+    place.current.visible = pose.come > 0.01
+    if (!place.current.visible) return
+    place.current.position.x = MathUtils.lerp(HIDDEN, INSIDE, pose.come)
+    place.current.rotation.set(0, FACING, pose.lean, 'YXZ')
+    ibuKos.head.rotation.set(pose.nod, pose.turn, pose.tilt)
+    ibuKos.face.rotation.copy(ibuKos.head.rotation)
+    ibuKos.arm.rotation.set(pose.swing, 0, pose.shake)
+    ibuKos.express(pose)
   })
 
   return (
-    <group ref={body} position={[HIDDEN, 0, DEPTH]} visible={false}>
-      <Ball at={[0, 0.75, 0.04]} size={[0.27, 0.62, 0.05]} color="#8a4a22" />
-      <Ball at={[0, 1.45, 0.06]} size={[0.16, 0.18, 0.05]} color="#c98d62" />
-      <Ball at={[0, 1.58, 0.05]} size={[0.19, 0.12, 0.05]} color="#2a1d18" />
-      {[-0.15, -0.05, 0.05, 0.15].map((x) => (
-        <Ball key={x} at={[x, 1.67 - x * x * 2, 0.09]} size={[0.045, 0.045, 0.03]} color="#f07ba6" />
-      ))}
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <Ball at={[side * 0.06, 1.46, 0.11]} size={[0.026, 0.02, 0.01]} color="#ffffff" />
-          <Ball at={[side * 0.06, 1.46, 0.12]} size={[0.011, 0.013, 0.01]} color="#1a1210" />
-          <Bar at={[side * 0.06, 1.5, 0.12]} size={[0.07, 0.014]} turn={side * 0.4} color="#1a1210" />
-          <Bar at={[side * 0.095, 1.545, 0.12]} size={[0.05, 0.05]} turn={side * 0.5} color="#f3ead6" />
-        </group>
-      ))}
-      <Bar at={[0, 1.37, 0.12]} size={[0.06, 0.012]} turn={0} color="#7a2a22" />
-      <Ball at={[0.3, 1.2, 0.1]} size={[0.06, 0.14, 0.02]} color="#3b78c4" />
+    <group ref={place} position={[HIDDEN, 0, DEPTH]} visible={false}>
+      <primitive object={ibuKos.root} />
     </group>
-  )
-}
-
-type Triple = [number, number, number]
-
-function Ball({ at, size, color }: { at: Triple; size: Triple; color: string }) {
-  return (
-    <mesh position={at} scale={size}>
-      <sphereGeometry args={[1, 20, 14]} />
-      <meshStandardMaterial color={color} />
-    </mesh>
-  )
-}
-
-function Bar({ at, size, turn, color }: { at: Triple; size: [number, number]; turn: number; color: string }) {
-  return (
-    <mesh position={at} rotation-z={turn}>
-      <planeGeometry args={size} />
-      <meshStandardMaterial color={color} />
-    </mesh>
   )
 }
