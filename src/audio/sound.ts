@@ -60,6 +60,14 @@ export function startSound() {
 /** 0 to 1: how loud something is for its speed (m/s) and distance from the player (m). */
 export const loudness = (speed: number, distance: number) => clamp(speed / 5, 0, 1) / (1 + 0.08 * distance)
 
+/** The ibu kos behind the door, a little to the left. */
+const DOOR_PAN = -0.25
+/** Seconds after the first knock. She only starts when the knocking is over. */
+const SPEAKS_AFTER = 1.8
+/** Longer than any of her lines. */
+const LINE_SECONDS = 1.8
+const visit = { stops: [] as ((() => void) | undefined)[], quietAt: 0, praised: true }
+
 export const sound = {
   squeeze: (kind: ItemKind) => mixer.play(`squeeze-${kind}`, { volume: kind === 'can' ? 0.6 : 0.55 }),
   throw: () => mixer.play('throw', { volume: 0.45 }),
@@ -70,18 +78,34 @@ export const sound = {
     mixer.play(`land-${kind}`, { volume: force * item, pan })
     if (clip) mixer.play(clip, { volume: force * volume, rate, pan })
   },
-  /** streak counts from 1. */
-  hit(streak: number) {
+  /** streak counts from 1. knock: the ibu kos is at the door. */
+  hit(streak: number, knock: boolean) {
     mixer.play('bin', { volume: 0.6 })
     const note = NOTES[clamp(streak - 1, 0, NOTES.length - 1)]
     mixer.note(note, { volume: 0.16, delay: 0.05 })
     mixer.note(note * 1.5, { volume: 0.12, delay: 0.14 })
+    if (!knock || visit.praised) return
+    visit.praised = true
+    // She finishes her complaint first.
+    const delay = Math.max(0.35, visit.quietAt - performance.now() / 1000)
+    visit.stops.push(mixer.play('kos-happy', { volume: 1.3, pan: DOOR_PAN, delay }))
   },
   binMoved: () => mixer.play('bin-move', { volume: 0.5, rate: 0.9 }),
   knock() {
-    // The door is behind the bin, a little to the left. Twice: the ibu kos is not patient.
-    mixer.play('knock', { volume: 1.2, pan: -0.25 })
-    mixer.play('knock', { volume: 1.4, pan: -0.25, delay: 1.1 })
+    // Twice: the ibu kos is not patient.
+    visit.stops = [
+      mixer.play('knock', { volume: 1.2, pan: DOOR_PAN }),
+      mixer.play('knock', { volume: 1.4, pan: DOOR_PAN, delay: 1.1 }),
+      mixer.play('kos-angry', { volume: 1.3, pan: DOOR_PAN, delay: SPEAKS_AFTER }),
+    ]
+    visit.quietAt = performance.now() / 1000 + SPEAKS_AFTER + LINE_SECONDS
+    visit.praised = false
+  },
+  /** For a new round: what she still wanted to say belongs to the old one. */
+  endVisit() {
+    visit.stops.forEach((stop) => stop?.())
+    visit.stops = []
+    visit.praised = true
   },
   tick: () => mixer.note(1320, { volume: 0.08, seconds: 0.08 }),
   timeUp() {

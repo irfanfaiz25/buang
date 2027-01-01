@@ -6,7 +6,7 @@
  *   street.mp3, fan.mp3       sounds that repeat without a seam
  */
 import { spawnSync } from 'node:child_process'
-import { statSync, writeFileSync } from 'node:fs'
+import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,9 +28,22 @@ const CLIPS = {
   soft: [[582114, 0.18, 0.22], [872227, 0.01, 0.3], [108521, 2.74, 0.22]],
   wood: [[855312, 0.11, 0.22], [855312, 1.11, 0.22], [855312, 3.11, 0.22]],
   knock: [[571671, 1.28, 0.75], [571671, 4.86, 0.75]],
+  'kos-angry': [['kos-berisik', 0.23, 0.76], ['kos-beresin', 0.27, 1.68], ['kos-uang', 0.15, 1.16]],
+  'kos-happy': [['kos-gitu-dong', 0.15, 1.57]],
 }
-/** Recordings with a hum below their real sound. */
-const FILTERS = { 663672: 'highpass=f=250,highpass=f=250', 365520: 'highpass=f=150', 851248: 'highpass=f=120' }
+/**
+ * The ibu kos speaks through a closed door: less noise, even loudness, dull highs and a small hallway.
+ * Not duller than this, or her words get lost on a phone speaker.
+ */
+const DOOR = [
+  'highpass=f=170', 'afftdn=nr=12:nf=-45', 'acompressor=threshold=0.08:ratio=3:attack=5:release=80:makeup=2',
+  'lowpass=f=1700:p=1', 'equalizer=f=450:t=q:w=1:g=3', 'aecho=0.9:0.8:19|37|61:0.28|0.2|0.12',
+].join(',')
+/** Recordings with a hum below their real sound, and the ones behind the door. */
+const FILTERS = {
+  'kos-berisik': DOOR, 'kos-beresin': DOOR, 'kos-uang': DOOR, 'kos-gitu-dong': DOOR,
+  663672: 'highpass=f=250,highpass=f=250', 365520: 'highpass=f=150', 851248: 'highpass=f=120',
+}
 /** filter is for ffmpeg. The street is heard through a window; the fan was recorded far too close, which makes it boom. */
 const LOOPS = {
   street: { source: 567314, start: 1, seconds: 24, blend: 2, bitrate: '56k', filter: 'highpass=f=120,lowpass=f=5000' },
@@ -56,7 +69,9 @@ function ffmpeg(args, input) {
 }
 
 function read(source, filter = 'highpass=f=60') {
-  const raw = ffmpeg(['-i', join(here, 'source', `${source}.ogg`), '-af', filter, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'])
+  const file = ['ogg', 'm4a'].map((type) => join(here, 'source', `${source}.${type}`)).find(existsSync)
+  if (!file) throw new Error(`No recording called "${source}"`)
+  const raw = ffmpeg(['-i', file, '-af', filter, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'])
   return new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length))
 }
 

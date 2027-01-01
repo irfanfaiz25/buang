@@ -11,6 +11,7 @@ The results in `src/assets` are committed, so building the game does not need ff
 - `build.mjs` lists which seconds of which recording are used. Every short sound has a few versions, and the game never plays the same one twice in a row.
 - All short sounds sit in one file, `sounds.mp3`. It starts with a click that the game never plays: browsers remove different amounts of the silence that MP3 adds, and the click shows how much.
 - `street.mp3` and `fan.mp3` repeat without a seam.
+- The ibu kos lines go through the `DOOR` filter. The recordings themselves are dry.
 - Volumes are set in `src/audio/sound.ts`, not here.
 - The notes for hits, the last seconds and the end of a round are made in code. They are signals, not things in the room.
 
@@ -18,7 +19,7 @@ To add a sound: put the recording in `source`, add a line to `CLIPS`, run the sc
 
 ## Sources
 
-All from Freesound under CC0, checked on each sound's own page on 1 January 2027. The files are Freesound's high quality previews. Add a row for every new recording.
+All from Freesound under CC0, except the ibu kos, checked on each sound's own page on 1 January 2027. The files are Freesound's high quality previews. Add a row for every new recording.
 
 | File | Used for | Recording | Author |
 |---|---|---|---|
@@ -42,4 +43,5 @@ All from Freesound under CC0, checked on each sound's own page on 1 January 2027
 | `855312.ogg` | Furniture and walls | [Thick Wooden Thuds](https://freesound.org/people/GammaGool/sounds/855312/) | GammaGool |
 | `571671.ogg` | Ibu kos at the door | [Knock on Door 2](https://freesound.org/people/NachtmahrTV/sounds/571671/) | NachtmahrTV |
 | `567314.ogg` | Street outside, recorded in Jakarta. Seconds 88 to 116 | [birds, motorcycle, traffic, roosters, wind in palm trees Jakarta INDONESIA 940316.flac](https://freesound.org/people/TRP/sounds/567314/) | TRP |
+| `kos-*.m4a` | Ibu kos behind the door: three complaints, and one line for a hit | Recorded for this game, not CC0 | Supplied by the project owner |
 | `170870.ogg` | Fan. Seconds 10 to 20 | [Electric Fan 01](https://freesound.org/people/unfa/sounds/170870/) | unfa |

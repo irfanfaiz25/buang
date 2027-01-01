@@ -137,6 +137,7 @@ export class Game {
   }
 
   private reset(screen: Screen) {
+    sound.endVisit()
     this.replay?.dispose()
     this.round.dispose()
     this.screen = screen
@@ -236,7 +237,7 @@ export class Game {
       case 'impact':
         return sound.impact(event.kind, event.surface, event.speed, event.at)
       case 'hit':
-        sound.hit(round.streak)
+        sound.hit(round.streak, event.score.knock)
         vibrate(35)
         return this.update({
           score: round.score,

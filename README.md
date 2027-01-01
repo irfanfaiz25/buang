@@ -2,7 +2,7 @@
 
 First-person 3D trash-throwing game for the browser. See [docs/concept-v1.md](docs/concept-v1.md).
 
-Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, its furniture, the bin, all items and the player's hands have their final look, and every round opens with two hands crumpling a failed test. Trash bounces off the furniture. Sounds are real recordings; the ibu kos has no voice yet. Hits show their points at the bin, and the last item of a round lands in slow motion.
+Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, its furniture, the bin, all items and the player's hands have their final look, and every round opens with two hands crumpling a failed test. Trash bounces off the furniture. Sounds are real recordings, including the voice of the ibu kos. Hits show their points at the bin, and the last item of a round lands in slow motion.
 
 ## Run
 
