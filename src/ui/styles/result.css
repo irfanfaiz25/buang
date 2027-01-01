@@ -1,0 +1,92 @@
+/* After a round: the score in large letters, and stickers that jumped out of the pouch. */
+.prizes { display: flex; flex-direction: column; }
+.prizes .dock { position: relative; inset: auto; margin: 0 14px 14px; }
+.loot { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 14px 0; }
+.replaying {
+  align-self: flex-start; display: flex; align-items: center; gap: 6px; height: 40px; margin: 4px 56px 4px 0; padding: 0 16px;
+  border-radius: 99px; background: var(--ink); color: var(--cream); font-size: 15px;
+}
+.replaying strong { color: var(--butter); font: 400 17px/1 var(--display); }
+.prizes .out {
+  margin: min(18px, 2 * var(--h)) 0 min(18px, 2 * var(--h));
+  font-size: min(calc(138 * var(--w) / var(--letters)), 29 * var(--w), 17 * var(--h)); animation: slap 0.32s var(--slap) both;
+}
+/* Clear of the sound button. */
+.prizes .out:first-child { margin-top: calc(48px + 1.5 * var(--h)); }
+.prizes .tape { position: relative; z-index: 1; animation: slap 0.32s 0.25s var(--slap) both; }
+.prizes .tape + .tape { margin-top: -3px; rotate: 1.5deg; font-size: 16px; animation-delay: 0.35s; }
+.stickers { position: relative; flex: 1; width: 100%; min-height: 0; }
+
+.sticker {
+  position: absolute; rotate: var(--tilt); cursor: grab; touch-action: none; transition: scale 0.15s;
+  animation: prize 0.55s var(--delay) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.sticker.held { z-index: 5; scale: 1.09; cursor: grabbing; }
+/* From below, out of the pouch. */
+@keyframes prize { from { opacity: 0; transform: translateY(46vh) rotate(-50deg) scale(0.4); } 40% { opacity: 1; } }
+.sticker > svg { display: block; width: 100%; height: auto; }
+.sticker > svg + span {
+  position: absolute; inset: auto 0; display: grid; justify-items: center; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.1; pointer-events: none;
+}
+.sticker b { font: 400 34px/1 var(--display); }
+.sticker.bin { left: 1%; top: 5%; width: 128px; }
+.sticker.bin > span { top: 47%; color: var(--cream); }
+.sticker.bin.long b { padding: 3px 0; font-size: 27px; }
+.sticker.rank { right: 0; top: 4%; width: 138px; }
+.sticker.rank > span { top: 31%; color: var(--cream); }
+.sticker.rank b { font-size: 42px; }
+.sticker.rank.long b { font-size: 28px; padding: 6px 0; }
+.sticker.rank:is(.rival, .streak) > span { color: var(--ink); }
+.sticker.rival b { font-size: 31px; padding: 5px 0 3px; }
+.sticker .name { max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sticker.days { left: calc(50% - 46px); top: 50%; width: 92px; }
+.sticker.days > span { top: 34%; padding: 0 14px; font-size: 12px; }
+.sticker.days b { font-size: 31px; }
+.sticker.holo {
+  /* Under the score, a little over its edge. */
+  position: relative; z-index: 2; margin: -10px 0 8px; padding: 10px 18px 11px; border: 5px solid var(--cream); border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--ink); font: 400 23px/1.1 var(--display); white-space: nowrap;
+  background: linear-gradient(115deg, #ffd873, #ffb3a1, #d9c4ff, #a9d8ff, #bff0c9, #ffd873) calc(var(--shine, 0px) * 2) 0 / 300px 100%;
+}
+.prizes .next-round { justify-self: center; padding: 6px 14px 7px; border-radius: 99px; background: var(--ink); color: var(--cream); }
+
+@media (max-height: 700px) {
+  .sticker.bin { width: 108px; }
+  .sticker.bin b { font-size: 29px; }
+  .sticker.bin.long b { font-size: 22px; }
+  .sticker.rank { width: 118px; }
+  .sticker.rank > span { top: 29%; font-size: 13px; }
+  .sticker.rank b { font-size: 36px; }
+  .sticker.rank.long b { font-size: 24px; }
+  .sticker.rival b { font-size: 26px; }
+  .sticker.days { width: 84px; left: calc(50% - 42px); top: 44%; }
+  .sticker.days > span { top: 32%; font-size: 11.5px; line-height: 1.05; }
+  .sticker.days b { font-size: 26px; }
+}
+/* Small ones beside each other, where a form or a low screen leaves little room. */
+@media (max-height: 700px) {
+  .prizes:has(.card) .out { font-size: min(calc(100 * var(--w) / var(--letters)), 12 * var(--h)); }
+  .prizes:has(.card) .sticker { top: 0; }
+  .prizes:has(.card) .sticker.bin { width: 84px; }
+  .prizes:has(.card) .sticker.bin b { font-size: 24px; }
+  .prizes:has(.card) .sticker.bin.long b { font-size: 18px; }
+  .prizes:has(.card) .sticker.bin > span { font-size: 12px; }
+  .prizes:has(.card) .sticker.days { top: 12px; }
+}
+@media (max-height: 480px) {
+  .stickers .sticker { top: 2px; }
+  .stickers .sticker.bin { width: 84px; }
+  .sticker.bin b { font-size: 24px; }
+  .stickers .sticker.bin.long b { font-size: 18px; }
+  .sticker.bin > span { font-size: 12px; }
+  .stickers .sticker.rank { top: 6px; width: 104px; }
+  .sticker.rank b { font-size: 31px; }
+  .stickers .sticker.days { top: 14px; }
+}
+/* The stickers beside the buttons. */
+@media (max-height: 480px) {
+  .prizes { flex-direction: row; align-items: flex-end; }
+  .prizes .dock { flex: none; width: min(340px, 46%); }
+  .loot { height: 100%; }
+  .prizes .out { font-size: min(calc(90 * var(--w) / var(--letters)), 24 * var(--h)); }
+}

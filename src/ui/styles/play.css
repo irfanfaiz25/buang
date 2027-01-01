@@ -1,0 +1,81 @@
+/* What shows during a round. */
+.hud {
+  position: fixed; inset: calc(10px + env(safe-area-inset-top)) 12px auto;
+  display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+}
+.hud[hidden] { display: none; }
+.hud > div {
+  display: flex; flex-direction: column; padding: 7px 16px; border: 3px solid var(--ink); border-radius: 20px;
+  background: var(--cream); font-size: 15px; rotate: -2deg;
+}
+.hud strong { font: 400 40px/1 var(--display); font-variant-numeric: tabular-nums; transform-origin: 0 60%; }
+.beat.odd { animation: beat-odd 0.35s; }
+.beat.even { animation: beat-even 0.35s; }
+@keyframes beat-odd { 35% { transform: scale(1.22); color: var(--red); } }
+@keyframes beat-even { 35% { transform: scale(1.22); color: var(--red); } }
+.combo {
+  align-self: flex-start; margin-top: 4px; padding: 1px 11px 2px; border: 3px solid var(--ink); border-radius: 99px;
+  background: var(--butter); font: 400 17px/1.35 var(--display); rotate: -3deg;
+}
+.target { font-variant-numeric: tabular-nums; }
+.target.passed { color: var(--red); font-weight: 800; }
+
+.hud .clock {
+  align-items: center; justify-content: center; width: 84px; height: 84px; padding: 0; border-radius: 50%;
+  background: var(--red); color: var(--cream); box-shadow: inset 0 0 0 4px var(--cream); font-size: 12px; line-height: 1.1; rotate: 4deg;
+}
+.hud .clock strong { font-size: 34px; transform-origin: 50% 60%; }
+.hud .clock.low { background: var(--butter); color: var(--ink); }
+.clock.low strong { animation: tick 0.4s; }
+@keyframes tick { from { transform: scale(1.35); } }
+
+.sound {
+  position: fixed; z-index: 2; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%);
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--cream);
+}
+.sound.aside { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; }
+.sound svg { width: 24px; height: 24px; }
+
+.banner { position: fixed; inset: calc(150px + env(safe-area-inset-top)) 16px auto; text-align: center; pointer-events: none; }
+.banner span, .tape {
+  display: inline-block; max-width: 420px; padding: 9px 18px 10px; border-radius: 5px;
+  background: var(--ink); color: var(--butter); font: 400 19px/1.2 var(--display); overflow-wrap: anywhere; rotate: -2deg;
+}
+/* Just below the door, so it never hides her face. */
+.banner.high { top: calc(66px + env(safe-area-inset-top)); }
+.banner.visit { inset: 51% 16px auto; }
+.banner.visit span { font-size: 21px; animation: pop-in 0.18s; }
+.banner .knock, .banner .caught { background: var(--red); color: var(--cream); }
+.banner .reward { background: var(--butter); color: var(--ink); }
+@keyframes pop-in { from { transform: scale(0.7); } }
+
+.popup {
+  position: fixed; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  pointer-events: none; white-space: nowrap; animation: pop 1.1s both;
+}
+.popup strong { font: 400 54px/1 var(--display); color: var(--cream); -webkit-text-stroke: 11px var(--ink); paint-order: stroke fill; }
+.popup.big strong { font-size: 72px; color: var(--butter); }
+.popup span { padding: 3px 11px 4px; border-radius: 5px; background: var(--ink); color: var(--cream); font-size: 15px; }
+@keyframes pop {
+  0% { transform: translateY(46px) scale(0.3) rotate(-8deg); opacity: 0; }
+  18% { transform: translateY(0) scale(1.15) rotate(2deg); opacity: 1; }
+  28% { transform: none; }
+  75% { transform: translateY(-10px); opacity: 1; }
+  100% { transform: translateY(-34px); opacity: 0; }
+}
+
+.hint {
+  position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 22px;
+  background: var(--ink); color: var(--cream); text-align: center; text-wrap: balance; pointer-events: none;
+}
+
+/* Six digits and the sound button side by side. */
+@media (max-width: 380px) {
+  .hud > div { padding-inline: 12px; }
+  .hud strong { font-size: 34px; }
+}
+@media (max-height: 620px) {
+  .banner { top: calc(100px + env(safe-area-inset-top)); }
+  .banner.visit { top: 45%; }
+}

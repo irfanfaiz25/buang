@@ -8,11 +8,13 @@ export function Watching({ champion: { name, score }, onBack }: { champion: Cham
       <div className="banner high">
         <span>{strings.rivalReplay(name)}</span>
       </div>
-      <section className="panel" aria-label={strings.rivalReplay(name)}>
-        <p>{strings.board.total(formatNumber(score))}</p>
-        <button className="primary" autoFocus onClick={onBack}>
-          {strings.back}
-        </button>
+      <section className="screen" aria-label={strings.rivalReplay(name)}>
+        <div className="dock">
+          <p className="pill">{strings.board.total(formatNumber(score))}</p>
+          <button className="primary" autoFocus onClick={onBack}>
+            {strings.back}
+          </button>
+        </div>
       </section>
     </>
   )

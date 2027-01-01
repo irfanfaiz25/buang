@@ -1,16 +1,12 @@
 import type { HitScore } from '../game/scoring'
 import type { Film } from '../game/film'
+import { BLUE, BUTTER, CREAM, INK, RED } from './colors'
 import { hitExtras } from './hit-extras'
 import { formatNumber, strings } from './strings'
 
 /** Upright, the shape of stories and reels. */
 export const FILM_SIZE = { width: 720, height: 1280 }
 
-const INK = '#24211c'
-const PAPER = '#fffdf8'
-const GOLD = '#f3c94f'
-const RUST = '#8a3a14'
-const TEAL = '#24565a'
 const MIDDLE = FILM_SIZE.width / 2
 const FLASH = 0.16
 const ADDRESS = 'buang.my.id'
@@ -79,26 +75,26 @@ export class FilmPicture {
   }
 
   private throwShot({ age, sinceHit }: Film) {
-    if (sinceHit < 0) this.text(strings.film.question, 170, 88, PAPER, pop(age, 0.05), -0.05)
-    else this.text(strings.film.answer, 220, 150, GOLD, pop(sinceHit, 0), 0.04)
+    if (sinceHit < 0) this.text(strings.film.question, 170, 88, CREAM, pop(age, 0.05), -0.05)
+    else this.text(strings.film.answer, 220, 150, BUTTER, pop(sinceHit, 0), 0.04)
   }
 
   private againShot({ age, sinceHit }: Film, score: HitScore) {
-    this.chip(strings.film.slow, 120, 34, RUST, pop(age, 0.1))
+    this.chip(strings.film.slow, 120, 34, RED, pop(age, 0.1))
     if (sinceHit < 0) return
-    this.text(`+${countUp(score.points, sinceHit, 0, 0.4)}`, 270, 170, GOLD, pop(sinceHit, 0), -0.04)
+    this.text(`+${countUp(score.points, sinceHit, 0, 0.4)}`, 270, 170, BUTTER, pop(sinceHit, 0), -0.04)
     hitExtras(score).forEach((extra, i) => this.chip(extra, 400 + i * 68, 38, INK, pop(sinceHit, 0.25 + i * 0.15)))
   }
 
   private card(age: number, { score, newBest, rank }: FilmFacts) {
     this.cover(INK, 0.62 * part(age, 0, 0.3))
     this.sign(300, 540 * pop(age, 0.05))
-    this.text(newBest ? strings.film.newBest : strings.film.score, 490, 54, PAPER, pop(age, 0.25))
-    this.text(countUp(score, age, 0.3, 0.7), 620, 190, GOLD, pop(age, 0.3))
-    if (rank) this.chip(rank, 770, 46, RUST, pop(age, 0.6))
+    this.text(newBest ? strings.film.newBest : strings.film.score, 490, 54, CREAM, pop(age, 0.25))
+    this.text(countUp(score, age, 0.3, 0.7), 620, 190, BUTTER, pop(age, 0.3))
+    if (rank) this.chip(rank, 770, 46, RED, pop(age, 0.6))
     const lower = rank ? 90 : 0
-    this.text(strings.film.dare, 790 + lower, 78, PAPER, pop(age, 0.75), -0.04)
-    this.chip(ADDRESS, 930 + lower, 60, TEAL, pop(age, 1))
+    this.text(strings.film.dare, 790 + lower, 78, CREAM, pop(age, 0.75), -0.04)
+    this.chip(ADDRESS, 930 + lower, 60, BLUE, pop(age, 1))
   }
 
   private cover(color: string, strength: number) {
@@ -135,7 +131,7 @@ export class FilmPicture {
       draw.beginPath()
       draw.roundRect(-w / 2, -h / 2, w, h, size * 0.45)
       draw.fill()
-      draw.fillStyle = PAPER
+      draw.fillStyle = CREAM
       draw.fillText(text, 0, size * 0.04)
     })
   }

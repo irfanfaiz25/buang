@@ -3,17 +3,25 @@ import { HitPopup } from './HitPopup'
 import { formatNumber, strings } from './strings'
 import { useCountUp } from './useCountUp'
 
-export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean }) {
+interface Props {
+  view: View
+  /** Whether the score and the clock show. */
+  counting: boolean
+  invalidLink: boolean
+}
+
+export function Hud({ view, counting, invalidLink }: Props) {
   const { rival, daily, phase, secondsLeft, score, combo, visit, lastHit } = view
   const shownScore = useCountUp(score, 0.45)
   // The animation runs again whenever its name changes.
   const beat = lastHit ? (lastHit.id % 2 ? 'beat odd' : 'beat even') : ''
   return (
     <>
-      <div className="hud">
+      <div className="hud" hidden={!counting}>
         <div>
           <strong className={beat}>{formatNumber(shownScore)}</strong>
-          <span>{strings.score}</span>
+          {/* The daily round has more lines, and the box must not hide the ibu kos at the door. */}
+          <span className={daily ? 'sr-only' : ''}>{strings.score}</span>
           {daily && <span>{strings.daily.attemptShort(daily.number, daily.attempt)}</span>}
           {/* The best of the earlier tries, once there is something to beat. */}
           {daily && !!daily.best && (

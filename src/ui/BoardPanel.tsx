@@ -1,13 +1,18 @@
-import { useState, type FormEvent } from 'react'
-import { standing, type Champion } from '../game/board'
+import { useState } from 'react'
+import { standing, type BoardEntry, type Champion } from '../game/board'
 import type { DailyView, Game } from '../game/game'
-import { MAX_NAME, nameProblem, suggestName, type NameProblem } from '../game/names'
-import { loadName, saveName } from '../game/storage'
 import { idOf } from '../online/daily-client'
 import type { BoardState } from '../online/useBoard'
+import { Action } from './Action'
+import { BUTTER, LILAC, RED } from './colors'
+import { icons } from './icons'
+import { NameForm } from './NameForm'
+import { Reload } from './Reload'
+import { Medal } from './stickers/shapes'
 import { formatNumber, strings } from './strings'
 
 const text = strings.board
+const MEDALS = [RED, BUTTER, LILAC]
 
 interface Props {
   game: Game
@@ -16,7 +21,7 @@ interface Props {
   onBack: () => void
 }
 
-/** The best of today, and the player's own place under it. */
+/** The best of today stuck on the room: three medals, and strips for the others. */
 export function BoardPanel({ game, daily, online, onBack }: Props) {
   const { board, busy, trouble, nameRefused, retry, remove } = online
   const { number, name, best, token } = daily
@@ -27,136 +32,140 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
   const id = idOf(token)
   const joined = name !== null && !!best
   const place = board && joined ? standing(board, id, best) : undefined
+  const isOwn = (entry: BoardEntry) => joined && entry.id === id
+  const top = board?.top ?? []
 
   return (
-    <section className="panel board" aria-labelledby="board-title">
-      <h1 id="board-title" className="panel-title">
+    <section className="screen board" aria-labelledby="board-title">
+      <h1 id="board-title" className="out">
         {text.title(number)}
       </h1>
-      {board ? <p>{board.players > 0 ? text.players(board.players) : text.empty}</p> : busy && <p role="status">{text.loading}</p>}
-      {trouble && (
-        <>
-          <p role="alert">{text.trouble[trouble]}</p>
-          {(trouble === 'offline' || trouble === 'waiting') && <button onClick={retry}>{text.retry[trouble]}</button>}
-        </>
-      )}
-      {board?.yesterday && (
-        <div className="champion">
-          <p>
-            <small>
-              {text.champion} · {formatNumber(board.yesterday.score)}
-            </small>
-            <strong>👑 {board.yesterday.name}</strong>
+      <div className="scroll">
+        {!board && busy && (
+          <p className="pill" role="status">
+            {text.loading}
           </p>
-          {board.yesterday.best && (
-            <button aria-label={text.watchChampion(board.yesterday.name)} onClick={() => watch(board.yesterday!)}>
-              {text.watch}
-            </button>
-          )}
-        </div>
-      )}
-      {board && board.top.length > 0 && (
-        <ol>
-          {board.top.map((entry, i) => (
-            <Row key={entry.id} rank={String(i + 1)} name={entry.name} score={entry.score} own={joined && entry.id === id} checked={entry.checked === 1} />
-          ))}
-          {place && !place.exact && !trouble && <Row rank={`±${formatNumber(place.rank)}`} name={name!} score={best!} own />}
-        </ol>
-      )}
-      {board?.leader?.best && <button onClick={() => watch(board.leader!)}>{text.watchLeader}</button>}
-      {unwatchable && <p role="alert">{text.notWatchable}</p>}
-      {removal !== undefined && <p role="status">{removal ? text.removed : text.notRemoved}</p>}
-      {(renaming || nameRefused) && !!best && (
-        <NameForm
-          label={text.rename}
-          button={text.save}
-          current={name ?? undefined}
-          refused={nameRefused}
-          onName={(next) => {
-            setRenaming(false)
-            game.joinBoard(next)
-          }}
-        />
-      )}
-      <button className="primary" onClick={onBack}>
-        {strings.back}
-      </button>
-      {joined && !renaming && (
-        <div className="row">
-          <button className="quiet" onClick={() => setRenaming(true)}>
-            {text.rename}
-          </button>
-          <button className="quiet" disabled={busy} onClick={async () => setRemoval(await remove())}>
-            {text.remove}
-          </button>
-        </div>
-      )}
+        )}
+        {trouble && (
+          <div className="card">
+            <p role="alert">{text.trouble[trouble]}</p>
+            {trouble === 'outdated' && <Reload />}
+            {(trouble === 'offline' || trouble === 'waiting') && <button onClick={retry}>{text.retry[trouble]}</button>}
+          </div>
+        )}
+        {board?.yesterday && <Yesterday champion={board.yesterday} onWatch={watch} />}
+        {unwatchable && (
+          <p className="pill" role="alert">
+            {text.notWatchable}
+          </p>
+        )}
+        {top.length > 0 && (
+          <ol className="podium">
+            {top.slice(0, MEDALS.length).map((entry, i) => (
+              <li key={entry.id} aria-current={isOwn(entry) || undefined}>
+                <div className="medal">
+                  <Medal color={MEDALS[i]} />
+                  <div>
+                    <b>{i + 1}</b>
+                    <strong>{entry.name}</strong>
+                    <span>
+                      {formatNumber(entry.score)}
+                      <Checked entry={entry} />
+                    </span>
+                  </div>
+                </div>
+                {isOwn(entry) && <span className="chip">{text.you}</span>}
+                {i === 0 && board?.leader?.best && (
+                  <button aria-label={text.watchLeader} onClick={() => watch(board.leader!)}>
+                    {icons.play}
+                    {text.watch}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {(top.length > MEDALS.length || (place && !place.exact && !trouble)) && (
+          <ol className="strips" start={MEDALS.length + 1}>
+            {top.slice(MEDALS.length).map((entry, i) => (
+              <li key={entry.id} className={isOwn(entry) ? 'own' : ''} aria-current={isOwn(entry) || undefined}>
+                <b>{i + 1 + MEDALS.length}</b>
+                <span>
+                  {entry.name}
+                  {isOwn(entry) && <small> ({text.you})</small>}
+                  <Checked entry={entry} />
+                </span>
+                <span>{formatNumber(entry.score)}</span>
+              </li>
+            ))}
+            {place && !place.exact && !trouble && (
+              <li className="own" aria-current>
+                <b>{text.rank(place)}</b>
+                <span>
+                  {name}
+                  <small> ({text.you})</small>
+                </span>
+                <span>{formatNumber(best!)}</span>
+              </li>
+            )}
+          </ol>
+        )}
+        {board && <p className="pill">{board.players > 0 ? text.players(board.players) : text.empty}</p>}
+      </div>
+      <div className="dock">
+        {removal !== undefined && (
+          <p className="pill" role="status">
+            {removal ? text.removed : text.notRemoved}
+          </p>
+        )}
+        {!!best && (renaming || nameRefused || name === null) && (
+          <NameForm
+            label={joined ? text.rename : text.joinAs}
+            button={joined ? text.save : text.join}
+            current={name ?? undefined}
+            refused={nameRefused}
+            onName={(next) => {
+              setRenaming(false)
+              setRemoval(undefined)
+              game.joinBoard(next)
+            }}
+          />
+        )}
+        <button onClick={onBack}>{strings.back}</button>
+        {joined && !renaming && (
+          <div className="acts">
+            <Action icon={icons.pencil} text={text.rename} onClick={() => setRenaming(true)} />
+            <Action icon={icons.bin} text={text.remove} disabled={busy} onClick={async () => setRemoval(await remove())} />
+          </div>
+        )}
+      </div>
     </section>
   )
 }
 
-function Row({ rank, name, score, own, checked = false }: { rank: string; name: string; score: number; own: boolean; checked?: boolean }) {
+function Yesterday({ champion, onWatch }: { champion: Champion; onWatch: (champion: Champion) => void }) {
   return (
-    <li className={own ? 'own' : ''} aria-current={own || undefined}>
-      <span>{rank}</span>
-      <span>
-        {name}
-        {own && <small> ({text.you})</small>}
-        {checked && (
-          <span className="checked" role="img" aria-label={text.checked} title={text.checked}>
-            {' ✓'}
-          </span>
-        )}
-      </span>
-      <span>{formatNumber(score)}</span>
-    </li>
-  )
-}
-
-interface NameProps {
-  label: string
-  button: string
-  current?: string
-  /** The server did not accept the last one. */
-  refused: boolean
-  onName: (name: string) => void
-}
-
-/** Starts with the last name used here, or a made-up one, so nobody has to type. */
-export function NameForm({ label, button, current, refused, onName }: NameProps) {
-  const [name, setName] = useState(() => {
-    const known = current ?? loadName()
-    return nameProblem(known) ? suggestName() : known
-  })
-  const [problem, setProblem] = useState<NameProblem | null>(null)
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const found = nameProblem(name)
-    setProblem(found)
-    if (found) return
-    saveName(name)
-    onName(name)
-  }
-  const shown = problem ?? (refused ? 'rude' : null)
-  return (
-    <form className="share join" onSubmit={submit}>
-      <label htmlFor="board-name">{label}</label>
-      <div className="share-row">
-        <input
-          id="board-name"
-          value={name}
-          maxLength={MAX_NAME}
-          autoComplete="nickname"
-          enterKeyHint="send"
-          aria-describedby="board-name-note"
-          aria-invalid={shown !== null}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button>{button}</button>
-      </div>
-      <p id="board-name-note" role={shown ? 'alert' : undefined} className={shown ? 'problem' : ''}>
-        {shown ? text.problem[shown] : text.privacy}
+    <div className="yesterday">
+      {icons.crown}
+      <p>
+        <small>
+          {text.champion}, {formatNumber(champion.score)}
+        </small>
+        <strong>{champion.name}</strong>
       </p>
-    </form>
+      {champion.best && (
+        <button aria-label={text.watchChampion(champion.name)} onClick={() => onWatch(champion)}>
+          {text.watch}
+        </button>
+      )}
+    </div>
   )
 }
+
+/** The round was played again and the score is right. */
+const Checked = ({ entry }: { entry: BoardEntry }) =>
+  entry.checked === 1 && (
+    <span className="checked" role="img" aria-label={text.checked} title={text.checked}>
+      {icons.check}
+    </span>
+  )

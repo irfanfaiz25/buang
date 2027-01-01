@@ -10,7 +10,7 @@ import { getRound, sendUnsent } from './online/daily-client'
 import { App } from './ui/App'
 import { AssetsProvider, unpackAssets } from './ui/assets'
 import { ErrorBoundary } from './ui/ErrorBoundary'
-import './ui/style.css'
+import './ui/styles/index.css'
 
 /** Needs the physics engine to be ready. */
 export async function startGame(files: Files, { onReady, onFail }: { onReady: () => void; onFail: () => void }) {

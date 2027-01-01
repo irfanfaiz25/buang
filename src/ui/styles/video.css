@@ -1,0 +1,21 @@
+/* Recording the best throw, and the finished video. */
+.video-screen {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); background: var(--ink);
+}
+.video-screen canvas, .video-screen video { min-height: 0; max-width: 100%; flex: 0 1 auto; aspect-ratio: 9 / 16; border-radius: 22px; }
+.video-screen canvas { max-height: calc(100% - 66px); }
+.video-screen video { max-height: calc(100% - 134px); background: #000; }
+.video-bar {
+  flex: none; width: min(320px, 100%); padding: 12px 0 13px; border: 3px solid var(--cream); border-radius: 99px; text-align: center; color: var(--cream);
+  background: linear-gradient(var(--red), var(--red)) 0 / var(--done, 0%) 100% no-repeat; font: 400 18px/1.2 var(--display);
+}
+.video-actions { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(360px, 100%); }
+.video-actions :is(button, a) {
+  display: grid; place-items: center; min-height: 52px; border: 3px solid var(--cream); border-radius: 99px; background: none;
+  color: var(--cream); font: 400 18px/1.2 var(--display); text-decoration: none;
+}
+.video-actions .primary { border-color: var(--red); background: var(--red); }
+.video-actions .primary:only-of-type, .video-actions .quiet { grid-column: 1 / -1; }
+.video-actions .quiet { min-height: 44px; border-color: transparent; }
+.video-actions :focus-visible { outline-color: var(--butter); }

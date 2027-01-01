@@ -1,0 +1,56 @@
+/* Today's challenge before a try: a tag under the title, then a pouch that is torn open. */
+.tag {
+  position: fixed; left: 50%; translate: -50%; top: calc(9 * var(--h) + min(320px, 74vw) * 0.381 + 10px + env(safe-area-inset-top));
+  display: grid; justify-items: center; gap: 3px; width: 168px; padding: 11px 12px 14px; border: 0; border-radius: 24px;
+  background: var(--butter); font-size: 15px; font-weight: 700; animation: float 4s ease-in-out infinite;
+}
+.tag:active { scale: 0.96; }
+.hole { width: 30px; height: 9px; margin-bottom: 4px; border-radius: 9px; background: var(--ink); opacity: 0.85; }
+.tag .number { margin-bottom: 4px; font-size: 62px; line-height: 0.95; }
+@keyframes float { 50% { transform: translateY(-5px) rotate(1deg); } }
+
+.bag { position: absolute; inset: auto 12px calc(12px + env(safe-area-inset-bottom)); animation: rise 0.7s var(--ease) both; }
+.strip {
+  position: relative; z-index: 2; display: flex; align-items: center; width: 100%; height: 72px; padding: 0 9px; border: 0;
+  border-radius: 30px 30px 0 0; background: var(--butter); font-size: 17px; font-weight: 700; transform-origin: 100% 100%; touch-action: none;
+}
+.strip::after { content: ''; position: absolute; inset: auto 16px 0; border-bottom: 3px dotted var(--ink); opacity: 0.45; }
+.strip i {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--ink); color: var(--cream);
+  animation: nudge 1.8s ease-in-out infinite;
+}
+.strip svg { width: 24px; }
+.strip span { flex: 1; padding-right: 54px; }
+@keyframes nudge { 50% { transform: translateX(9px); } }
+/* Over the turn the finger gave it. */
+.torn .strip { transition: transform 0.55s var(--ease), opacity 0.4s 0.1s; transform: translate(60%, -130px) rotate(40deg) !important; opacity: 0; }
+.torn .pouch { transform: translateY(115%); }
+
+.pouch { padding: 18px 20px 14px; border-radius: 0 0 30px 30px; background: var(--butter); transition: transform 0.5s 0.15s cubic-bezier(0.6, 0, 0.9, 0.4); }
+.front { display: grid; grid-template-columns: 1fr 46%; gap: 12px; }
+.front h1 { font-size: 20px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; }
+.front .number { display: block; margin: 6px 0 0 -3px; font-size: min(calc(72 * var(--w) / var(--digits)), 23 * var(--h)); line-height: 1; letter-spacing: -0.03em; }
+.window { position: relative; overflow: hidden; min-height: min(190px, 29 * var(--h)); border-radius: 99px 99px 26px 26px; background: var(--ink); }
+.window svg { position: absolute; left: 24%; top: 25%; width: 50%; overflow: visible; rotate: 200deg; }
+.window svg:nth-last-child(1) { left: 25%; top: 57%; rotate: 10deg; }
+.window svg:nth-last-child(2) { left: 2%; top: 56%; rotate: 80deg; }
+.window svg:nth-last-child(2) ~ svg { left: 48%; }
+.window svg:nth-last-child(3) { rotate: 200deg; }
+.window svg path:first-child { stroke: var(--ink); stroke-width: 7; paint-order: stroke; }
+.print > p:first-child { margin: 14px 0; font-size: 15px; font-weight: 500; line-height: 1.45; }
+.links { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.links button { min-height: 50px; padding: 0 6px; border: 0; border-radius: 99px; background: var(--cream); font-size: 15px; font-weight: 700; }
+.links button:active { transform: scale(0.96); }
+.next-round { text-align: center; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pouch .next-round { margin-top: 12px; }
+
+@media (max-height: 480px) {
+  /* Short: the name, the number and the tries beside each other. */
+  .tag { top: calc(96px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; width: auto; padding: 8px 14px 8px 18px; white-space: nowrap; }
+  .tag .hole { display: none; }
+  .tag .number { margin: 0; font-size: 34px; }
+  .pouch { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; }
+  .front .number { font-size: min(100px, 23 * var(--h)); }
+  .window { min-height: min(170px, 36 * var(--h)); }
+  .print > p:first-child { margin-top: 0; }
+}

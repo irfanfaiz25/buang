@@ -1,0 +1,9 @@
+@import './base.css';
+@import './play.css';
+@import './controls.css';
+@import './daily.css';
+@import './result.css';
+@import './board.css';
+@import './video.css';
+/* Last: it takes the movement out of all of them. */
+@import './calm.css';

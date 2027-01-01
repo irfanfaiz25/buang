@@ -4,13 +4,13 @@ import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
 import { ChallengeIntro } from './ChallengeIntro'
-import { DailyButton, DailyScreen, DailyWaiting } from './DailyPanels'
+import { DailyButton } from './DailyButton'
+import { DailyScreen, DailyWaiting } from './DailyScreen'
 import { FpsTest } from './FpsTest'
 import { Hud } from './Hud'
 import { Logo } from './Logo'
 import { ResultPanel } from './ResultPanel'
 import { SoundButton } from './SoundButton'
-import { formatNumber, strings } from './strings'
 import { VideoMaker } from './VideoMaker'
 import { FirstPicture } from './scene/FirstPicture'
 import { Scene } from './scene/Scene'
@@ -62,7 +62,9 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
     setRank(place)
     setVideo(true)
   } : undefined
-  const title = view.screen !== 'play' || (!started.current && !link.invalid)
+  const title = view.screen === 'play' && !started.current && !link.invalid
+  /** Before the first throw there is nothing to count yet, only something to beat. */
+  const counting = view.screen === 'play' && (!title || !!view.rival || !!view.daily)
 
   return (
     <>
@@ -76,7 +78,7 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           <FirstPicture onReady={onReady} />
         </Canvas>
       </div>
-      {title && !video && !view.watching && <Logo className={view.screen === 'play' ? '' : view.daily ? 'small crowded' : 'small'} />}
+      {title && !view.daily && !view.rival && <Logo />}
       {view.screen === 'intro' && view.rival && (
         <ChallengeIntro
           rival={view.rival}
@@ -95,18 +97,11 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
         ) : (
           <DailyWaiting state={view.waiting ?? 'loading'} onRetry={() => void game.openDaily()} onFreePlay={link.leave} />
         ))}
-      {view.screen === 'play' && title && !view.rival && !view.daily && <DailyButton game={game} className="daily-button" />}
-      {view.screen === 'play' && <Hud view={view} invalidLink={link.invalid} />}
+      {title && !view.rival && !view.daily && <DailyButton game={game} />}
+      {view.screen === 'play' && <Hud view={view} counting={counting} invalidLink={link.invalid} />}
       {view.screen === 'result' && view.result && (
         <>
           <div hidden={video || !!view.watching}>
-            {view.result.replayed && (
-              <div className="banner">
-                <span>
-                  {strings.replay}: +{formatNumber(view.result.replayed.points)}
-                </span>
-              </div>
-            )}
             {view.daily ? (
               <DailyScreen
                 game={game}
@@ -122,10 +117,10 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
                 rival={view.rival}
                 onAgain={() => game.restart()}
                 onFreePlay={link.leave}
+                onDaily={() => void game.openDaily()}
                 createChallenge={(name) => game.createChallenge(name)}
                 onVideo={onVideo && (() => onVideo())}
                 videoProblem={videoProblem}
-                daily={<DailyButton game={game} className="quiet daily-link" />}
               />
             )}
           </div>
@@ -134,7 +129,7 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
           )}
         </>
       )}
-      {!video && <SoundButton />}
+      {!video && <SoundButton aside={!counting} />}
       {debug === 'fps' && <FpsTest view={view} />}
       {debug === '' && <DebugInfo view={view} />}
     </>

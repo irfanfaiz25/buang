@@ -81,6 +81,17 @@ Everybody gets the same round each day, which makes scores comparable. The leade
 - **Champions:** the list shows who won yesterday, and plays the best throw of that player and of today's leader. Only that one throw is public, never a whole round. A video of the daily challenge ends with the player's place.
 - **Not public yet:** the database, the keys and the sign-in of the panel still have to be made at Cloudflare and GitHub.
 
+### How it looks
+
+The challenge is a snack with stickers inside. The pouch is torn open to start a try, and the result comes out as stickers.
+
+- All colours come from the logo: ink, cream, red and butter, and the blue of the bin. Lilac is only for third place and a friend's score. The logo itself stays as it is.
+- Everything lies directly on the room, without panels: large outlined letters, stickers, strips and round buttons. Only forms and problems use a card.
+- Tearing takes a drag over half the width, a tap or the keyboard. A tear given up halfway costs nothing.
+- Stickers are a toy. Nothing depends on them, they never cover the buttons, and screen readers get the same facts as text.
+- A normal round and a friend's challenge use the same result screen.
+- With less movement asked for on the device, everything appears at once.
+
 ### The hard part is cheating
 
 A score sent by the browser can be made up. The game can prevent that, because a round is fully decided by its seed and throws: the player sends the throws, and the same code plays the round again and calculates the score.
