@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "deploy": "npm test && npm run build && wrangler deploy",
+    "stats": "node stats/show.mjs",
     "art": "node art/build.mjs",
     "sound": "node sound/build.mjs"
   },

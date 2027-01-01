@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { count } from '../boot/stats'
 import { MAX_NAME, type Challenge } from '../game/challenge'
 import { challengeUrl } from '../game/challenge-link'
 import { loadName, saveName } from '../game/storage'
@@ -23,7 +24,9 @@ export function ShareChallenge({ label, message, primary, createChallenge }: Pro
     saveName(name)
     const url = challengeUrl(challenge, location)
     // Some in-app browsers never answer, so the button stays usable: a second tap copies instead.
-    setSent({ result: await shareLink(message, url), url })
+    const result = await shareLink(message, url)
+    if (result === 'shared' || result === 'copied') count('shares')
+    setSent({ result, url })
   }
 
   return (

@@ -3,6 +3,7 @@ import { FILES, type FileName, type Files } from './boot/files'
 import { loadingScreen } from './boot/loading-screen'
 import { physicsFile } from './boot/physics-file'
 import { Progress } from './boot/progress'
+import { count, startStats } from './boot/stats'
 
 /** This file stays small: it shows progress while the heavy parts arrive. */
 
@@ -21,6 +22,17 @@ async function loadCode() {
   return code
 }
 
+function ready() {
+  loadingScreen.done()
+  count('loaded')
+  count('load_seconds', Math.ceil(performance.now() / 1000))
+}
+
+function fail() {
+  loadingScreen.fail()
+  count('failed')
+}
+
 async function start() {
   const files = {} as Files
   const [[game, physics]] = await Promise.all([
@@ -33,10 +45,12 @@ async function start() {
   loadingScreen.preparing()
   physicsFile.bytes = files['physics.wasm']
   await physics.default.init()
-  await game.startGame(files, { onReady: loadingScreen.done, onFail: loadingScreen.fail })
+  await game.startGame(files, { onReady: ready, onFail: fail })
 }
 
+startStats()
+count('visits')
 start().catch((error) => {
   console.error(error)
-  loadingScreen.fail()
+  fail()
 })

@@ -2,7 +2,7 @@
 
 First-person 3D trash-throwing game for the browser. See [docs/concept-v1.md](docs/concept-v1.md).
 
-Current state: **step 3, challenge link**. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, its furniture, the bin, all items and the player's hands have their final look, and every round opens with two hands crumpling a failed test. Trash bounces off the furniture. Sounds are real recordings, including the voice of the ibu kos. Hits show their points at the bin, and the last item of a round lands in slow motion.
+Current state: **step 4, final look**, ready for release. A 45-second round with paper, can and bag, a fan, the ibu kos event, scoring, a replay of the best throw, and links that challenge a friend to the same round. The room, its furniture, the bin, all items and the player's hands have their final look, and every round opens with two hands crumpling a failed test. Trash bounces off the furniture. Sounds are real recordings, including the voice of the ibu kos. Hits show their points at the bin, and the last item of a round lands in slow motion.
 
 ## Run
 
@@ -15,16 +15,17 @@ Open the "Local" address on this computer, or the "Network" address on a phone o
 Add `?debug` to the address to see the numbers behind the last throw.
 
 `npm test` checks gestures, scoring, whole rounds, replays and challenge links, and measures hit rates for simulated imperfect players.
+`npm run stats` shows how many people played.
 `npm run build` type-checks and builds to `dist`.
 
 ## Deploy
 
-The test version runs at https://buang.fayniz.workers.dev as a Cloudflare Worker with static files only.
+The test version runs at https://buang.fayniz.workers.dev as a Cloudflare Worker made of static files, plus one small script that counts visits.
 
 `npm run deploy` runs the tests, builds, and publishes. It needs a Wrangler login (`npx wrangler login`).
 Pushing to GitHub does not publish by itself. `npx wrangler rollback` returns to the previous version.
 
-Challenge links point at the address they were sent from. When the game moves to another address, redirect the old one.
+Challenge links point at the address they were sent from. When the game moves to another address, redirect the old one and change the addresses in `index.html`.
 
 ## Where things are
 
@@ -54,6 +55,7 @@ Challenge links point at the address they were sent from. When the game moves to
 | `src/audio/sound.ts` | What everything sounds like and how loud. Tune here |
 | `src/audio/mixer.ts`, `sprite.ts` | Loads and plays the recordings, and brings the sound back after an interruption |
 | `sound/` | Recordings and the script that cuts them, see [sound/README.md](sound/README.md) |
+| `worker/`, `stats/` | Anonymous daily visitor numbers, see [stats/README.md](stats/README.md) |
 | `art/` | Blender scripts that build those assets, see [art/README.md](art/README.md) |
 
 ## Rules to keep
