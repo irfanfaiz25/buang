@@ -149,6 +149,7 @@ body {
   position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 8px 10px;
   border-radius: 8px; background: #000a; color: #fff; font-size: 12px; pointer-events: none;
 }
+.debug.rounds { right: 12px; white-space: pre-wrap; top: calc(84px + env(safe-area-inset-top)); bottom: auto; }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation: fade 1.1s both; }
   .logo, .beat, .clock strong, .banner.visit span { animation: none !important; }
