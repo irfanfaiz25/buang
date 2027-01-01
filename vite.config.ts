@@ -13,8 +13,9 @@ const sizes: Record<string, { bytes: number; transfer: number }> = {
 }
 for (const name of readdirSync(at('./src/assets/'))) {
   if (!/\.(glb|webp|hdr)$/.test(name)) continue
-  const { length } = readFileSync(at(`./src/assets/${name}`))
-  sizes[name] = { bytes: length, transfer: length }
+  const file = readFileSync(at(`./src/assets/${name}`))
+  // Pictures are compressed already. The rest the server compresses, see public/_headers.
+  sizes[name] = { bytes: file.length, transfer: name.endsWith('.webp') ? file.length : gzipSync(file).length }
 }
 
 /**

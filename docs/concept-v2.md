@@ -1,6 +1,6 @@
 # Buang! version 2
 
-Status: part 1, steps 1 to 3 are built (rules, door and hallway, the ibu kos with her poses and sounds). Nothing of version 2 is released. Builds on [concept-v1.md](concept-v1.md).
+Status: part 1 (the ibu kos) is released. Parts 2 and 3 are not started. Builds on [concept-v1.md](concept-v1.md).
 
 Goal: moments worth recording, and a reason to come back tomorrow. In this order, each released on its own:
 
@@ -10,7 +10,7 @@ Goal: moments worth recording, and a reason to come back tomorrow. In this order
 
 ## 1. The ibu kos really comes in
 
-Today she knocks and complains behind the door, and hits count double for 5 seconds. In version 2 the door opens and she looks into the room. The player has to stop throwing.
+In version 1 she knocked and complained behind the door, and hits counted double for 5 seconds. In version 2 the door opens and she looks into the room. The player has to stop throwing.
 
 ### Rules
 
