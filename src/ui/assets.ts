@@ -5,17 +5,7 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-import binShadowUrl from '../assets/bin-shadow.webp?url'
-import bagUrl from '../assets/bag.glb?url'
-import binUrl from '../assets/bin.glb?url'
-import canUrl from '../assets/can.glb?url'
-import fanUrl from '../assets/fan.glb?url'
-import handUrl from '../assets/hand.glb?url'
-import pageUrl from '../assets/page.glb?url'
-import paperUrl from '../assets/paper.glb?url'
-import roomEnvUrl from '../assets/room-env.hdr?url'
-import roomLightUrl from '../assets/room-light.webp?url'
-import roomUrl from '../assets/room.glb?url'
+import type { FileName, Files } from '../boot/files'
 import { ITEMS, SQUEEZE_STAGES, type ItemKind } from '../game/config'
 
 /** How the fingers bend. */
@@ -51,22 +41,23 @@ export interface Assets {
   fan: { stand: Object3D; head: Object3D; blades: Object3D }
 }
 
-/** Loads all assets, or fails as a whole: a half-loaded room is not playable. */
-export async function loadAssets(): Promise<Assets> {
+/** Turns downloaded files into models and pictures, or fails as a whole: a half-loaded room is not playable. */
+export async function unpackAssets(files: Files): Promise<Assets> {
   const models = new GLTFLoader()
   const images = new TextureLoader()
+  const model = (name: FileName) => models.parseAsync(files[name], '')
   const [room, roomLight, environment, bin, binShadow, paper, can, bag, page, hand, fan] = await Promise.all([
-    models.loadAsync(roomUrl),
-    images.loadAsync(roomLightUrl),
-    new HDRLoader().loadAsync(roomEnvUrl),
-    models.loadAsync(binUrl),
-    images.loadAsync(binShadowUrl),
-    models.loadAsync(paperUrl),
-    models.loadAsync(canUrl),
-    models.loadAsync(bagUrl),
-    models.loadAsync(pageUrl),
-    models.loadAsync(handUrl),
-    models.loadAsync(fanUrl),
+    model('room.glb'),
+    withUrl(files['room-light.webp'], (url) => images.loadAsync(url)),
+    withUrl(files['room-env.hdr'], (url) => new HDRLoader().loadAsync(url)),
+    model('bin.glb'),
+    withUrl(files['bin-shadow.webp'], (url) => images.loadAsync(url)),
+    model('paper.glb'),
+    model('can.glb'),
+    model('bag.glb'),
+    model('page.glb'),
+    model('hand.glb'),
+    model('fan.glb'),
   ])
   roomLight.colorSpace = SRGBColorSpace
   // Models use textures with the first row at the top.
@@ -83,6 +74,16 @@ export async function loadAssets(): Promise<Assets> {
     page: foldedPage(page.scene),
     hand: handModel(hand.scene, hand.animations),
     fan: { stand: partNamed(fan.scene, 'stand'), head: partNamed(fan.scene, 'head'), blades: partNamed(fan.scene, 'blades') },
+  }
+}
+
+/** For loaders that only take an address. */
+async function withUrl<T>(file: ArrayBuffer, load: (url: string) => Promise<T>) {
+  const url = URL.createObjectURL(new Blob([file]))
+  try {
+    return await load(url)
+  } finally {
+    URL.revokeObjectURL(url)
   }
 }
 

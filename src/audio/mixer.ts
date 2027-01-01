@@ -20,13 +20,15 @@ export interface PlayOptions {
 
 /** Leaves room for the loudest moments. */
 const LEVEL = 0.85
+/** How long a player gets to start before it counts as stuck. */
+const CHECK_MS = 700
 const LOOP_URLS: Record<LoopName, string> = { street: streetUrl, fan: fanUrl }
 
 /**
  * Plays recorded sounds. Everything here may be missing (blocked audio, a failed download): the
  * game then goes on in silence.
  */
-class Mixer {
+export class Mixer {
   private ctx?: AudioContext
   private master?: GainNode
   private bank?: AudioBuffer
@@ -34,8 +36,12 @@ class Mixer {
   private readonly loops = new Map<LoopName, AudioBuffer>()
   private readonly running = new Map<LoopName, { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode }>()
   private readonly last = new Map<ClipName, number>()
+  /** What was last asked of each loop, also while it cannot play yet. */
+  private readonly wanted = new Map<LoopName, { volume: number; pan: number }>()
   private silent = false
   private speed = 1
+  private stuck = false
+  private check?: ReturnType<typeof setTimeout>
 
   /** Downloads and unpacks everything ahead of time, so the first sound is not late. */
   async load() {
@@ -58,27 +64,27 @@ class Mixer {
     }
   }
 
-  /** Browsers only allow audio after a user gesture, so call this from one. */
-  unlock() {
+  /**
+   * Starts the sound, or brings it back after a phone call, another app or a locked screen stopped
+   * it. Call on every touch: a stopped player is not always allowed to continue by itself.
+   * certain: the browser accepts this kind of gesture as permission.
+   */
+  unlock(certain: boolean) {
     try {
-      if (!this.ctx) {
-        this.ctx = new AudioContext()
-        // Several loud sounds at once would crackle without this.
-        const limiter = this.ctx.createDynamicsCompressor()
-        limiter.threshold.value = -10
-        limiter.ratio.value = 8
-        limiter.attack.value = 0.002
-        limiter.release.value = 0.15
-        this.master = this.ctx.createGain()
-        this.master.gain.value = this.silent ? 0 : LEVEL
-        this.master.connect(limiter).connect(this.ctx.destination)
-        document.addEventListener('visibilitychange', () => this.followPage())
-      }
-      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {})
+      if (this.stuck) this.discard()
+      const ctx = (this.ctx ??= this.open())
+      if (ctx.state !== 'running') this.resume()
       this.startLoops()
+      if (certain) this.checkSoon(ctx)
     } catch {
       // The game works without sound.
     }
+  }
+
+  /** No street noise from a tab nobody looks at. Call whenever the page is shown or hidden. */
+  followPage() {
+    if (document.hidden) void this.ctx?.suspend().catch(() => {})
+    else this.resume()
   }
 
   mute(silent: boolean) {
@@ -86,7 +92,8 @@ class Mixer {
     if (this.ctx && this.master) this.master.gain.setTargetAtTime(silent ? 0 : LEVEL, this.ctx.currentTime, 0.02)
   }
 
-  play(name: ClipName, { volume = 1, rate = 1, pan = 0, delay = 0 }: PlayOptions = {}) {
+  /** Returns how to stop it early, also before it starts. */
+  play(name: ClipName, { volume = 1, rate = 1, pan = 0, delay = 0 }: PlayOptions = {}): (() => void) | undefined {
     const out = this.ready()
     if (!out || !this.bank || volume <= 0.01) return
     const versions = places.clips[name]
@@ -103,6 +110,7 @@ class Mixer {
     place.pan.value = pan
     source.connect(gain).connect(place).connect(out.master)
     source.start(out.ctx.currentTime + delay, start + this.shift, seconds)
+    return () => source.stop()
   }
 
   /** A soft bell-like note, for feedback that is not a thing in the room. */
@@ -126,6 +134,7 @@ class Mixer {
 
   /** Volume and side of a sound that never stops. */
   setLoop(name: LoopName, volume: number, pan = 0) {
+    this.wanted.set(name, { volume, pan })
     const loop = this.running.get(name)
     if (!loop || !this.ctx) return
     loop.gain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.25)
@@ -144,6 +153,43 @@ class Mixer {
     return ctx && master && ctx.state === 'running' && !this.silent ? { ctx, master } : null
   }
 
+  private open() {
+    const ctx = new AudioContext()
+    // Several loud sounds at once would crackle without this.
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -10
+    limiter.ratio.value = 8
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.15
+    this.master = ctx.createGain()
+    this.master.gain.value = this.silent ? 0 : LEVEL
+    this.master.connect(limiter).connect(ctx.destination)
+    return ctx
+  }
+
+  private resume() {
+    void this.ctx?.resume().catch(() => {})
+  }
+
+  /** Phones can leave a player that never continues, or says it is running while its clock stands still. */
+  private checkSoon(ctx: AudioContext) {
+    if (this.check !== undefined) return
+    const before = ctx.currentTime
+    this.check = setTimeout(() => {
+      this.check = undefined
+      if (!document.hidden) this.stuck = ctx.state !== 'running' || ctx.currentTime === before
+    }, CHECK_MS)
+  }
+
+  /** The next one starts from nothing, with the recordings that are already here. */
+  private discard() {
+    void this.ctx?.close().catch(() => {})
+    this.ctx = undefined
+    this.master = undefined
+    this.running.clear()
+    this.stuck = false
+  }
+
   private startLoops() {
     if (!this.ctx || !this.master) return
     for (const [name, buffer] of this.loops) {
@@ -155,18 +201,16 @@ class Mixer {
       source.loopStart = start
       source.loopEnd = start + seconds
       const gain = this.ctx.createGain()
+      const wanted = this.wanted.get(name)
       gain.gain.value = 0
+      gain.gain.setTargetAtTime(wanted?.volume ?? 0, this.ctx.currentTime, 0.25)
       const pan = this.ctx.createStereoPanner()
+      pan.pan.value = wanted?.pan ?? 0
+      source.playbackRate.value = this.speed
       source.connect(gain).connect(pan).connect(this.master)
       source.start(0, start)
       this.running.set(name, { source, gain, pan })
     }
-  }
-
-  /** No street noise from a tab nobody looks at. */
-  private followPage() {
-    const change = document.hidden ? this.ctx?.suspend() : this.ctx?.resume()
-    void change?.catch(() => {})
   }
 }
 

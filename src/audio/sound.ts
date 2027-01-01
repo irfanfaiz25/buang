@@ -24,8 +24,6 @@ const WEIGHT: Record<ItemKind, number> = { paper: 0.8, can: 1.2, bag: 1.1 }
 /** Notes for a growing streak, in a scale without wrong notes. */
 const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319]
 
-export const loadSounds = () => mixer.load()
-
 let muted = loadMuted()
 mixer.mute(muted)
 const listeners = new Set<() => void>()
@@ -42,10 +40,21 @@ export function onMuteChange(listener: () => void) {
   return () => void listeners.delete(listener)
 }
 
-/** Call from a touch or click: browsers keep audio off until then. */
-export function unlockSound() {
-  mixer.unlock()
+/**
+ * Touch screens allow sound when the finger lifts, not when it lands. A mouse or key allows it at
+ * once, and then an early start makes the first squeeze audible.
+ */
+const GESTURES = { pointerdown: false, pointerup: true, touchend: true, click: true, keydown: true }
+
+/** Starts the sound at the first gesture and keeps it alive from then on. Call once. */
+export function startSound() {
   mixer.setLoop('street', LEVELS.street, 0.35)
+  for (const [type, certain] of Object.entries(GESTURES)) {
+    window.addEventListener(type, () => mixer.unlock(certain), { capture: true, passive: true })
+  }
+  document.addEventListener('visibilitychange', () => mixer.followPage())
+  window.addEventListener('pageshow', () => mixer.followPage())
+  void mixer.load()
 }
 
 /** 0 to 1: how loud something is for its speed (m/s) and distance from the player (m). */

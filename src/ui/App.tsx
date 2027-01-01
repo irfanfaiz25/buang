@@ -3,12 +3,12 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
-import { unlockSound } from '../audio/sound'
 import { ChallengeIntro } from './ChallengeIntro'
 import { Hud } from './Hud'
 import { Logo } from './Logo'
 import { ResultPanel } from './ResultPanel'
 import { SoundButton } from './SoundButton'
+import { FirstPicture } from './scene/FirstPicture'
 import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
 import { useThrowGesture } from './useThrowGesture'
@@ -16,7 +16,7 @@ import { useThrowGesture } from './useThrowGesture'
 const EXPOSURE = 1.5
 const debug = new URLSearchParams(location.search).has('debug')
 
-export function App({ game }: { game: Game }) {
+export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const view = useSyncExternalStore(game.subscribe, game.getView)
   const gesture = useThrowGesture(game)
   const link = useChallengeLink(game)
@@ -36,11 +36,6 @@ export function App({ game }: { game: Game }) {
   if (view.phase !== 'ready') started.current = true
   const title = view.screen !== 'play' || (!started.current && !link.invalid)
 
-  const accept = () => {
-    unlockSound()
-    game.restart()
-  }
-
   return (
     <>
       <div className="stage" {...gesture} onContextMenu={(e) => e.preventDefault()}>
@@ -50,6 +45,7 @@ export function App({ game }: { game: Game }) {
           camera={{ fov: CAMERA.fov, near: 0.05, far: 20 }}
         >
           <Scene game={game} />
+          <FirstPicture onReady={onReady} />
         </Canvas>
       </div>
       {title && <Logo className={view.screen === 'play' ? '' : 'small'} />}
@@ -57,7 +53,7 @@ export function App({ game }: { game: Game }) {
         <ChallengeIntro
           rival={view.rival}
           hasReplay={game.replay !== null}
-          onAccept={accept}
+          onAccept={() => game.restart()}
           onFreePlay={link.leave}
         />
       )}

@@ -45,12 +45,14 @@ Challenge links point at the address they were sent from. When the game moves to
 | `src/game/storage.ts` | Best score and nickname on this device |
 | `src/game/game.ts` | Connects all of the above to input, sound and the interface |
 | `src/ui/` | 3D scene, interface and player-facing text |
-| `src/ui/assets.ts` | Loads the models and textures in `src/assets` |
+| `src/main.ts`, `src/boot/` | Small first script: downloads everything and shows progress on the loading screen in `index.html` |
+| `src/game-start.tsx` | Starts the game once everything has arrived |
+| `src/ui/assets.ts` | Unpacks the downloaded models and textures |
 | `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
 | `src/game/finale.ts` | When the last item gets slow motion. Only slows what is drawn, never the physics steps |
 | `src/ui/scene/HitBurst.tsx`, `src/ui/HitPopup.tsx` | What a hit looks like |
 | `src/audio/sound.ts` | What everything sounds like and how loud. Tune here |
-| `src/audio/mixer.ts`, `sprite.ts` | Loads and plays the recordings |
+| `src/audio/mixer.ts`, `sprite.ts` | Loads and plays the recordings, and brings the sound back after an interruption |
 | `sound/` | Recordings and the script that cuts them, see [sound/README.md](sound/README.md) |
 | `art/` | Blender scripts that build those assets, see [art/README.md](art/README.md) |
 

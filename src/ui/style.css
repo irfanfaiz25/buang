@@ -22,14 +22,8 @@ body {
 .stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
 .stage:active { cursor: grabbing; }
 
-/* Matches the loading screen in index.html, so nothing jumps when React takes over. */
-.notice {
-  position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
-  padding: 24px; background: #a9b89a; font-size: 17px; line-height: 1.4; text-align: center;
-}
-.notice p { margin: 0; max-width: 420px; }
-.logo { width: min(320px, 74vw); height: auto; pointer-events: none; }
-.logo:not(.notice .logo) {
+.logo {
+  width: min(320px, 74vw); height: auto; pointer-events: none;
   position: fixed; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%);
   animation: arrive 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
@@ -156,7 +150,7 @@ body {
 /* A phone on its side has no room for both. */
 @media (max-height: 620px) {
   .logo.small { display: none; }
-  .logo:not(.small, .notice .logo) { width: 210px; top: calc(62px + env(safe-area-inset-top)); }
+  .logo:not(.small) { width: 210px; top: calc(62px + env(safe-area-inset-top)); }
   .banner { top: calc(66px + env(safe-area-inset-top)); }
 }
 @media (min-height: 621px) {
