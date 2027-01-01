@@ -52,6 +52,7 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
 | `src/game/finale.ts` | When the last item gets slow motion. Only slows what is drawn, never the physics steps |
 | `src/ui/scene/HitBurst.tsx`, `src/ui/HitPopup.tsx` | What a hit looks like |
+| `src/game/film.ts`, `src/ui/film-*.ts`, `record-film.ts` | The best throw as a video, see [docs/concept-v2.md](docs/concept-v2.md) |
 | `src/ui/picture-quality.ts`, `usePicture.ts` | When a weak phone gets a lighter picture |
 | `src/ui/scene/draw-everything.ts` | Prepares everything for drawing behind the loading screen |
 | `src/audio/sound.ts` | What everything sounds like and how loud. Tune here |

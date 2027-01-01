@@ -96,6 +96,28 @@ body {
   100% { transform: translateY(-34px); opacity: 0; }
 }
 
+.video-screen {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); background: #1a1815;
+}
+.video-screen canvas, .video-screen video { min-height: 0; max-width: 100%; flex: 0 1 auto; aspect-ratio: 9 / 16; border-radius: 16px; }
+.video-screen canvas { max-height: calc(100% - 62px); }
+.video-screen video { max-height: calc(100% - 130px); background: #000; }
+.video-bar {
+  flex: none; width: min(320px, 100%); padding: 13px 0; border-radius: 14px; text-align: center; color: #fff;
+  background: linear-gradient(var(--teal), var(--teal)) 0 / var(--done, 0%) 100% no-repeat #ffffff26;
+  font: 400 18px/1.2 var(--display);
+}
+.video-actions { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(360px, 100%); }
+.video-actions button, .video-actions a {
+  display: grid; place-items: center; min-height: 50px; border: 2px solid #fffdf8; border-radius: 14px; background: none;
+  color: #fffdf8; font: 400 18px/1.2 var(--display); text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+.video-actions .primary { background: var(--paper); color: var(--teal); }
+.video-actions .primary:only-of-type, .video-actions .quiet { grid-column: 1 / -1; }
+.video-actions .quiet { min-height: 44px; border-color: transparent; }
+.video-actions :focus-visible { outline: 3px solid #f3c94f; outline-offset: 2px; }
+
 .hint {
   position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
   transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
@@ -133,6 +155,9 @@ body {
 .panel button.primary { background: var(--teal); color: #fff; }
 .panel button.quiet { min-height: 44px; border-color: transparent; font: inherit; }
 .panel button:focus-visible, .panel input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.panel .row { display: flex; gap: 8px; }
+.panel .row button { flex: 1; padding: 0 8px; }
 
 .share-row { display: flex; gap: 8px; }
 .share-row button { flex: none; }

@@ -29,6 +29,24 @@ export const strings = {
   replay: 'Lemparan terbaik',
   again: 'Main lagi',
 
+  makeVideo: 'Jadikan video',
+  makingVideo: 'Merekam video…',
+  videoReady: 'Video lemparan terbaik',
+  videoFailed: 'Videonya gagal dibuat. Coba lagi ya.',
+  videoLeft: 'Rekaman berhenti karena game ditinggal. Coba lagi ya.',
+  shareVideo: 'Bagikan',
+  saveVideo: 'Simpan',
+  back: 'Kembali',
+  /** Inside the video. */
+  film: {
+    question: 'Masuk nggak?',
+    answer: 'MASUK!',
+    slow: 'Gerak lambat',
+    score: 'Skorku',
+    newBest: 'Rekor baruku',
+    dare: 'Bisa ngalahin?',
+  },
+
   friend: 'Temanmu',
   you: 'Kamu',
   target: 'Target',

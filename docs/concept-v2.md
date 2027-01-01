@@ -48,7 +48,22 @@ Step 1 comes first on purpose: if stopping is not fun, nothing expensive has bee
 
 ## 2. Save the best throw as a video
 
-A button on the result screen records the replay with logo and score as a short clip. Needs a test first: browsers differ in which video formats they can record, and the clip must be accepted by WhatsApp, Instagram and TikTok.
+**Jadikan video** on the result screen plays the best throw as a short film and records it on the device. Nothing is uploaded.
+
+| Shot | What is seen |
+|---|---|
+| Throw | From the player's eyes, flying along. "Masuk nggak?", then "MASUK!" |
+| Again | Slow motion beside the bin, with the points |
+| Card | Logo, score, "Bisa ngalahin?" and the address |
+
+About 7 to 10 seconds, 720×1280, with the sounds of the game. Texts stay in the middle, because apps lay their own buttons over the bottom and the right side.
+
+- `src/game/film.ts` decides what is seen when, without drawing. It runs the same physics as the replay.
+- `src/ui/film-camera.ts` films it, `src/ui/film-picture.ts` puts the texts on top, `src/ui/record-film.ts` records.
+- MP4 (H.264 and AAC) when the browser can, otherwise WebM. Sharing needs HTTPS. The button is hidden where recording is impossible.
+- Leaving the game during the recording stops it with a message.
+
+Recording and sharing were tried on a real phone before this was built.
 
 ## 3. Daily challenge with a leaderboard
 

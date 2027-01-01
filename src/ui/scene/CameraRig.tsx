@@ -4,18 +4,22 @@ import { PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import { BIN, BIN_SPOTS, CAMERA, FINALE } from '../../game/config'
 import type { Game } from '../../game/game'
 import { prefersCalm } from '../calm'
+import { FilmCamera } from '../film-camera'
 
 /** How much the view narrows (degrees) and turns towards the bin when time slows down. */
 const ZOOM = 13
 const TURN = 0.55
 
-/** The player's eyes during play; beside the bin for the replay. */
+/** The player's eyes during play; beside the bin for the replay; all over the room for the film. */
 export function CameraRig({ game }: { game: Game }) {
   const { straight, look, bin } = useMemo(() => ({ straight: new Quaternion(), look: new Quaternion(), bin: new Vector3() }), [])
-  useFrame(({ camera }) => {
+  const filmCamera = useMemo(() => new FilmCamera(), [])
+  useFrame(({ camera, size }, delta) => {
     const { x, z } = BIN_SPOTS[game.sim.spot]
     let fov = CAMERA.fov
-    if (game.replay) {
+    if (game.film) {
+      fov = filmCamera.follow(camera, game.film, size.width / size.height, delta)
+    } else if (game.replay) {
       camera.position.set(1.35, 1.35, z + 1.5)
       // Look below the bin, so it sits above the result panel.
       camera.lookAt(x, -0.25, z)

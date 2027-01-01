@@ -10,14 +10,23 @@ interface Props {
   onAgain: () => void
   onFreePlay: () => void
   createChallenge: (name: string) => Challenge | null
+  /** Makes a video of the best throw. Missing when this browser cannot. */
+  onVideo?: () => void
+  videoProblem?: string
 }
 
-export function ResultPanel({ result, rival, onAgain, onFreePlay, createChallenge }: Props) {
-  const { score, outcome, replayPoints } = result
+export function ResultPanel({ result, rival, onAgain, onFreePlay, createChallenge, onVideo, videoProblem }: Props) {
+  const { score, outcome, replayed } = result
   const again = (
-    <button className={rival ? '' : 'primary'} onClick={onAgain}>
-      {rival ? strings.retry : strings.again}
-    </button>
+    <>
+      <div className="row">
+        <button className={rival ? '' : 'primary'} onClick={onAgain}>
+          {rival ? strings.retry : strings.again}
+        </button>
+        {replayed && onVideo && <button onClick={onVideo}>{strings.makeVideo}</button>}
+      </div>
+      {videoProblem && <p role="alert">{videoProblem}</p>}
+    </>
   )
   const share = score > 0 && (
     <ShareChallenge
@@ -29,10 +38,10 @@ export function ResultPanel({ result, rival, onAgain, onFreePlay, createChalleng
   )
   return (
     <>
-      {replayPoints !== undefined && (
+      {replayed && (
         <div className="banner">
           <span>
-            {strings.replay}: +{formatNumber(replayPoints)}
+            {strings.replay}: +{formatNumber(replayed.points)}
           </span>
         </div>
       )}
