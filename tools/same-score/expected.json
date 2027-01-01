@@ -1,0 +1,154 @@
+{
+  "rounds": [
+    {
+      "seed": 7919,
+      "score": 5771,
+      "hits": 24,
+      "throws": 68,
+      "path": "5871dd9d"
+    },
+    {
+      "seed": 15838,
+      "score": 2957,
+      "hits": 14,
+      "throws": 64,
+      "path": "5fd795d7"
+    },
+    {
+      "seed": 23757,
+      "score": 5380,
+      "hits": 21,
+      "throws": 64,
+      "path": "acf29600"
+    },
+    {
+      "seed": 31676,
+      "score": 5154,
+      "hits": 21,
+      "throws": 61,
+      "path": "498fb604"
+    },
+    {
+      "seed": 39595,
+      "score": 3607,
+      "hits": 16,
+      "throws": 60,
+      "path": "6f82e718"
+    },
+    {
+      "seed": 47514,
+      "score": 2672,
+      "hits": 10,
+      "throws": 62,
+      "path": "0bba7533"
+    },
+    {
+      "seed": 55433,
+      "score": 3656,
+      "hits": 15,
+      "throws": 65,
+      "path": "20368dea"
+    },
+    {
+      "seed": 63352,
+      "score": 5017,
+      "hits": 21,
+      "throws": 64,
+      "path": "dea04d1d"
+    },
+    {
+      "seed": 71271,
+      "score": 2315,
+      "hits": 11,
+      "throws": 63,
+      "path": "5f620300"
+    },
+    {
+      "seed": 79190,
+      "score": 4918,
+      "hits": 20,
+      "throws": 59,
+      "path": "8f8dfbad"
+    },
+    {
+      "seed": 87109,
+      "score": 2450,
+      "hits": 10,
+      "throws": 64,
+      "path": "6952fb86"
+    },
+    {
+      "seed": 95028,
+      "score": 2567,
+      "hits": 12,
+      "throws": 64,
+      "path": "a6886e38"
+    },
+    {
+      "seed": 102947,
+      "score": 3852,
+      "hits": 16,
+      "throws": 62,
+      "path": "7688693f"
+    },
+    {
+      "seed": 110866,
+      "score": 4185,
+      "hits": 17,
+      "throws": 63,
+      "path": "de0bee46"
+    },
+    {
+      "seed": 118785,
+      "score": 2578,
+      "hits": 10,
+      "throws": 61,
+      "path": "4f1348f7"
+    },
+    {
+      "seed": 126704,
+      "score": 3184,
+      "hits": 14,
+      "throws": 63,
+      "path": "487d78a8"
+    },
+    {
+      "seed": 134623,
+      "score": 4792,
+      "hits": 21,
+      "throws": 67,
+      "path": "7ed5a048"
+    },
+    {
+      "seed": 142542,
+      "score": 4386,
+      "hits": 17,
+      "throws": 66,
+      "path": "b0e77fdd"
+    },
+    {
+      "seed": 150461,
+      "score": 4260,
+      "hits": 17,
+      "throws": 63,
+      "path": "bc4c6afe"
+    },
+    {
+      "seed": 158380,
+      "score": 2689,
+      "hits": 11,
+      "throws": 65,
+      "path": "66149e2f"
+    }
+  ],
+  "math": {
+    "sin": "4e0f3da9",
+    "cos": "f4cf6611",
+    "tan": "3e054de4",
+    "atan2": "eb916510",
+    "acos": "07c750bb",
+    "exp": "203190fe",
+    "length": "2cc6982d",
+    "square": "6241f61f"
+  }
+}

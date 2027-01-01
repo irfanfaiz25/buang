@@ -85,7 +85,8 @@ Proposal: B, with the move to C open if the game grows. The check is the same co
 
 ### Also needed
 
-- A test that a round played in Safari and Chrome gives exactly the same score in Node. Without that, honest players could be refused. This decides whether B and C work, so it comes first.
+- A round must give exactly the same score on every device and in Node, or honest players could be refused. 20 whole rounds do in Chrome, Safari's and Firefox's engine and Node, to the last digit of every position. The browsers' own sine and the like did differ a little, so the rules now use `src/game/exact-math.ts`. `tools/same-score/` checks real phones; a Galaxy A05 and an iPhone gave 20 of 20.
+- An admin page for the owner only: hide scores, block words, see when the check last ran, and switch the list off
 - One entry per device and day, a limit on how often somebody can send, and a filter for offensive names
 - Nicknames become public. The player chooses to take part, and there is a way to remove an entry
 - Requests and database writes share the free daily allowance with the other projects on the account: one extra request per submitted score, and the list is cached

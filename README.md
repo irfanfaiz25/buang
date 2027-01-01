@@ -40,6 +40,8 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/game/plan.ts` | Everything random in a round, decided by its seed |
 | `src/game/scoring.ts` | Points for a hit |
 | `src/game/round.ts` | Rules of a round: clock, combo, bin moves, event |
+| `src/game/round-log.ts` | A whole round as a list of throws, and how to play it again to check its score |
+| `src/game/exact-math.ts` | Sine and the like, the same on every device. The rules must not use the browser's own |
 | `src/game/replay.ts` | Finds the best throw and plays it again |
 | `src/game/challenge.ts` | What a challenge contains, name cleaning, who won |
 | `src/game/challenge-link.ts`, `base32.ts` | Turns a challenge into a link and safely back |
@@ -58,6 +60,7 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/audio/sound.ts` | What everything sounds like and how loud. Tune here |
 | `src/audio/mixer.ts`, `sprite.ts` | Loads and plays the recordings, and brings the sound back after an interruption |
 | `sound/` | Recordings and the script that cuts them, see [sound/README.md](sound/README.md) |
+| `tools/same-score/` | Page that plays 20 rounds on a phone and compares them with Node: `npm run dev`, then open `/tools/same-score/` |
 | `worker/`, `stats/` | Anonymous daily visitor numbers, see [stats/README.md](stats/README.md) |
 | `art/` | Blender scripts that build those assets, see [art/README.md](art/README.md) |
 

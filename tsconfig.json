@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "worker", "tests", "vite.config.ts"]
+  "include": ["src", "worker", "tests", "tools", "vite.config.ts"]
 }
