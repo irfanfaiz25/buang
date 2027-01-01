@@ -30,8 +30,11 @@ function ready() {
 
 function fail() {
   loadingScreen.fail()
-  count('failed')
+  // Leaving the page also breaks off downloads. By then nobody is here for this timer.
+  setTimeout(() => count(has3d() ? 'failed' : 'no_3d'), 1000)
 }
+
+const has3d = () => document.createElement('canvas').getContext('webgl2') !== null
 
 async function start() {
   const files = {} as Files

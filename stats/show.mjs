@@ -31,6 +31,7 @@ const line = (label, r) => ({
   'Game terbuka': percent(r.loaded, r.visits),
   'Rata-rata loading': r.loaded ? `${(r.load_seconds / r.loaded).toFixed(1)} dtk` : '-',
   Gagal: r.failed,
+  'Tanpa 3D': r.no_3d,
   Main: percent(r.played, r.visits),
   'Ronde selesai': r.rounds,
   'Tantangan dikirim': r.shares,
