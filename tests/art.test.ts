@@ -1,16 +1,16 @@
 import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BIN, DOOR, FAN, ITEMS, ROOM, SQUEEZE_STAGES, mix } from '../src/game/config'
+import { BIN, DOOR, FAN, FURNITURE, ITEMS, ROOM, SQUEEZE_STAGES, mix } from '../src/game/config'
 import { ShaderLib } from 'three'
 import { furnitureParts } from '../src/game/furniture'
-import { PAGE_SHAPES } from '../src/ui/assets'
+import { FACE_SHAPES, PAGE_SHAPES } from '../src/ui/assets'
 import { heldShade } from '../src/ui/scene/hand-material'
 import { lightChunk, reflectionChunk } from '../src/ui/scene/room-material'
 
 const file = (name: string) => new URL(`../src/assets/${name}`, import.meta.url)
 
 interface Gltf {
-  nodes: { name: string; mesh?: number; extras?: Record<string, unknown> }[]
+  nodes: { name: string; mesh?: number; translation?: number[]; extras?: Record<string, unknown> }[]
   meshes: { extras?: Record<string, unknown>; primitives: { attributes: Record<string, number>; indices: number }[] }[]
   animations?: { name: string }[]
   accessors: { min?: number[]; max?: number[]; count: number }[]
@@ -45,7 +45,7 @@ describe('models match the physics', () => {
     expect(bounds(room, 'ceiling').min[1]).toBeCloseTo(ROOM.height)
     // Trash bounces off the flat wall, so the window may hardly stand out from it.
     expect(bounds(room, 'trim').max[2]).toBeLessThan(ROOM.back + 0.03)
-    for (const name of ['floor', 'back', 'left', 'right', 'ceiling', 'trim', 'furniture', 'props']) {
+    for (const name of ['floor', 'back', 'left', 'right', 'ceiling', 'trim', 'furniture', 'props', 'door', 'hallway']) {
       expect(room.nodes.find((n) => n.name === name)?.extras?.lightScale).toBeGreaterThan(0)
     }
   })
@@ -55,11 +55,54 @@ describe('models match the physics', () => {
     const reach = (axis: 'x' | 'y' | 'z', side: 0 | 1) => furnitureParts.map((part) => part[axis][side])
     expect(min[0]).toBeCloseTo(Math.min(...reach('x', 0)), 1)
     expect(max[0]).toBeCloseTo(Math.max(...reach('x', 1)), 1)
-    expect(min[2]).toBeCloseTo(ROOM.back, 1)
+    // The door frame reaches into the wall, but not through it.
+    expect(min[2]).toBeLessThan(ROOM.back)
+    expect(min[2]).toBeGreaterThan(ROOM.back - 0.13)
     expect(max[2]).toBeCloseTo(Math.max(...reach('z', 1)), 1)
-    // The door is the tallest thing.
+    // The door frame is the tallest thing.
     expect(max[1]).toBeGreaterThan(DOOR.height)
     expect(max[1]).toBeLessThan(DOOR.height + 0.1)
+  })
+
+  it('door', () => {
+    const room = readGlb('room.glb')
+    const { min, max } = bounds(room, 'door')
+    // It turns around its origin, which is on its left edge.
+    const hinge = room.nodes.find((n) => n.name === 'door')!.translation!
+    expect(hinge[0]).toBeCloseTo(DOOR.x[0])
+    expect(min[0]).toBeGreaterThan(0)
+    // The corner that swings widest passes through the opening.
+    const width = DOOR.x[1] - DOOR.x[0]
+    expect(max[0]).toBeLessThan(width)
+    expect(max[0]).toBeGreaterThan(width - 0.005)
+    expect(hinge[1] + max[1]).toBeLessThan(DOOR.height)
+    // Closed, the clothes stay inside the box that trash bounces off.
+    expect(hinge[2] + max[2]).toBeLessThan(FURNITURE.clothes.parts.hanging.z[1] + 0.02)
+  })
+
+  it('the hallway is behind the wall, and behind the whole doorway', () => {
+    const { min, max } = bounds(readGlb('room.glb'), 'hallway')
+    expect(max[2]).toBeLessThan(ROOM.back)
+    expect(min[0]).toBeLessThan(DOOR.x[0])
+    expect(max[0]).toBeGreaterThan(DOOR.x[1])
+    // Room for the door to swing open.
+    expect(ROOM.back - min[2]).toBeGreaterThan(DOOR.x[1] - DOOR.x[0] + 0.2)
+  })
+
+  it('ibu kos', () => {
+    const kos = readGlb('ibu-kos.glb')
+    const origin = (name: string) => kos.nodes.find((n) => n.name === name)!.translation ?? [0, 0, 0]
+    const body = bounds(kos, 'body')
+    expect(body.min[1]).toBeCloseTo(0, 1)
+    // With curlers she fits under the door.
+    expect(origin('head')[1] + bounds(kos, 'head').max[1]).toBeLessThan(DOOR.height - 0.1)
+    expect(body.max[0] - body.min[0]).toBeLessThan(DOOR.x[1] - DOOR.x[0])
+    // The face turns with the head.
+    expect(origin('face')).toEqual(origin('head'))
+    expect(kos.meshes.find((m) => m.extras?.targetNames)?.extras?.targetNames).toEqual(FACE_SHAPES)
+    // Color and shade are stored per point.
+    for (const { primitives } of kos.meshes) for (const p of primitives) expect(p.attributes).toHaveProperty('COLOR_0')
+    expect(statSync(file('ibu-kos.glb')).size).toBeLessThan(700 * 1024)
   })
 
   it('fan', () => {
@@ -84,7 +127,10 @@ describe('models match the physics', () => {
 
   it('draws the whole room in few steps', () => {
     // Every primitive is one draw call, which is what costs cheap phones the most.
-    const calls = readGlb('room.glb').meshes.reduce((sum, mesh) => sum + mesh.primitives.length, 0)
+    const { nodes, meshes } = readGlb('room.glb')
+    // The hallway is only drawn for the few seconds the door is open.
+    const drawn = nodes.filter((n) => n.mesh !== undefined && n.name !== 'hallway')
+    const calls = drawn.reduce((sum, n) => sum + meshes[n.mesh!].primitives.length, 0)
     expect(calls).toBeLessThanOrEqual(26)
   })
 
@@ -156,8 +202,8 @@ describe('light', () => {
 })
 
 it('keeps the art small enough for phones', () => {
-  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'page.glb', 'can.glb', 'bag.glb', 'hand.glb', 'fan.glb']
+  const names = ['room.glb', 'room-light.webp', 'room-env.hdr', 'bin.glb', 'bin-shadow.webp', 'paper.glb', 'page.glb', 'can.glb', 'bag.glb', 'hand.glb', 'fan.glb', 'ibu-kos.glb']
   const total = names.reduce((sum, name) => sum + statSync(file(name)).size, 0)
-  // The code is about 2 MB; together they must stay well below the 8 MB target.
-  expect(total).toBeLessThan(5 * 1024 * 1024)
+  // Code and physics are about 1 MB when compressed; together they must stay well below the 8 MB target.
+  expect(total).toBeLessThan(5.6 * 1024 * 1024)
 })

@@ -3,6 +3,7 @@ import { roundInput, type ThrowInput } from './gesture'
 import { createPlan, type Plan } from './plan'
 import { comboFor, scoreHit, type HitScore } from './scoring'
 import { Sim, type Item, type Surface } from './sim'
+import { inDoorway, seesThrow, visitPhase, type VisitPhase } from './visit'
 
 /**
  * ready: waiting for the first throw, the clock is stopped
@@ -23,6 +24,8 @@ export interface ThrowRecord {
   tick: number
   /** Set when it goes in. */
   score?: HitScore
+  /** The ibu kos saw it: worth nothing, wherever it lands. */
+  seen?: true
 }
 
 export type RoundEvent =
@@ -30,12 +33,11 @@ export type RoundEvent =
   | { type: 'hit'; record: ThrowRecord; score: HitScore }
   | { type: 'miss' }
   | { type: 'binMoved' }
-  | { type: 'knock' }
+  | { type: 'visit'; phase: VisitPhase }
   | { type: 'timeUp' }
   | { type: 'done' }
 
 const ROUND_TICKS = toTicks(ROUND.seconds)
-const KNOCK_TICKS = toTicks(ROUND.knockSeconds)
 const COOLDOWN_TICKS = toTicks(NEXT_ITEM_DELAY)
 
 /** The rules of one round. No drawing, sound or real clock, so tests can play whole rounds. */
@@ -47,11 +49,15 @@ export class Round {
   streak = 0
   bestStreak = 0
   hits = 0
+  /** Tick at which something last hit the ibu kos. */
+  struckAt = -Infinity
   private readonly plan: Plan
   private readonly records = new Map<Item, ThrowRecord>()
   private cooldownTicks = 0
   private binMoves = 0
   private hitsHere = 0
+  private caught = false
+  private lastVisit: VisitPhase = 'none'
 
   constructor(readonly seed: number) {
     this.plan = createPlan(seed)
@@ -80,9 +86,9 @@ export class Round {
     return comboFor(this.streak)
   }
 
-  get knocking() {
-    const since = this.sim.tick - this.plan.knockTick
-    return this.phase === 'playing' && since >= 0 && since < KNOCK_TICKS
+  /** What the ibu kos is doing. */
+  get visit(): VisitPhase {
+    return this.phase === 'playing' ? visitPhase(this.plan.visit, this.sim.tick, this.caught) : 'none'
   }
 
   /** Throws the item in hand. Returns the record, or null when throwing is not possible now. */
@@ -91,6 +97,10 @@ export class Round {
     const index = this.throws.length
     const full: ThrowInput = { ...roundInput(input), phase: this.plan.phase(index) }
     const record: ThrowRecord = { index, kind: this.item, input: full, spot: this.sim.spot, tick: this.sim.tick }
+    if (this.phase === 'playing' && seesThrow(this.plan.visit, record.tick)) {
+      record.seen = true
+      this.catchPlayer()
+    }
     this.records.set(this.sim.throwItem(record.kind, full), record)
     this.throws.push(record)
     this.cooldownTicks = COOLDOWN_TICKS
@@ -107,7 +117,14 @@ export class Round {
     for (const event of this.sim.step()) {
       if (event.type === 'impact') {
         const { x, z } = event.at
-        events.push({ type: 'impact', kind: event.item.kind, surface: event.surface, speed: event.speed, at: { x, z } })
+        const struck = (this.visit === 'watching' || this.visit === 'caught') && event.surface !== 'floor' && inDoorway(event.at)
+        if (struck) {
+          this.catchPlayer()
+          this.struckAt = this.sim.tick
+        }
+        // She is softer than the wall behind the doorway.
+        const surface = struck ? 'soft' : event.surface
+        events.push({ type: 'impact', kind: event.item.kind, surface, speed: event.speed, at: { x, z } })
       } else if (event.type === 'hit') {
         events.push(this.onHit(event.item))
       } else {
@@ -117,7 +134,7 @@ export class Round {
     }
 
     if (this.phase === 'playing') {
-      if (this.sim.tick === this.plan.knockTick) events.push({ type: 'knock' })
+      if (this.visit !== this.lastVisit) events.push({ type: 'visit', phase: (this.lastVisit = this.visit) })
       if (this.sim.tick >= ROUND_TICKS) {
         this.phase = 'settling'
         events.push({ type: 'timeUp' })
@@ -141,13 +158,14 @@ export class Round {
 
   private onHit(item: Item): RoundEvent {
     const record = this.takeRecord(item)
+    if (record.seen) return { type: 'miss' }
     const score = scoreHit({
       kind: item.kind,
       spot: this.sim.spot,
       bounces: item.bounces,
       clean: !item.touchedRim,
       streak: this.streak,
-      knock: this.knocking,
+      reward: this.visit === 'reward',
     })
     record.score = score
     this.score += score.points
@@ -159,8 +177,15 @@ export class Round {
   }
 
   private onMiss(item: Item) {
+    const { spot, seen } = this.takeRecord(item)
     // The bin moved while this was in the air: not the player's fault, so the combo stays.
-    if (this.takeRecord(item).spot === this.sim.spot) this.streak = 0
+    // A throw she saw has cost the combo already.
+    if (spot === this.sim.spot && !seen) this.streak = 0
+  }
+
+  private catchPlayer() {
+    this.caught = true
+    this.streak = 0
   }
 
   private takeRecord(item: Item): ThrowRecord {

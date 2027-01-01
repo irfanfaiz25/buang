@@ -380,16 +380,20 @@ def sarong(dull):
 
 
 def build(light_rect, atlas):
-    """Returns all props as one object, unfolded for the light map, and their materials by name."""
+    """
+    Returns all props as one object, unfolded for the light map; the clothes, which belong to the door;
+    and the materials of both by name.
+    """
     picture = palette()
     dull = material("props-dull", (1, 1, 1), 0.85, color_image=picture)
     shiny = material("props-shiny", (1, 1, 1), 0.28, color_image=picture)
     parts = [
-        *rice_cooker(dull, shiny), *power(dull), *calendar(dull), *clothes(dull, shiny), *doormat(dull), *sandals(dull),
+        *rice_cooker(dull, shiny), *power(dull), *calendar(dull), *doormat(dull), *sandals(dull),
         *on_the_desk(dull, shiny), *on_the_wardrobe(dull), *sarong(dull),
     ]
-    props = join("props", parts)
-    drop_faces(props, lambda c, n: n[1] < -0.9 and c[1] < 0.02 or n[2] < -0.9 and c[2] < BACK + 0.02)
-    crease(props)
+    props, worn = join("props", parts), join("clothes", clothes(dull, shiny))
+    for made in (props, worn):
+        drop_faces(made, lambda c, n: n[1] < -0.9 and c[1] < 0.02 or n[2] < -0.9 and c[2] < BACK + 0.02)
+        crease(made)
     light_uv(props, light_rect, atlas, margin=0.006)
-    return props, {m.name: m for m in (dull, shiny)}
+    return props, worn, {m.name: m for m in (dull, shiny)}

@@ -14,10 +14,12 @@ The results in `src/assets` are committed, so building the game does not need Bl
 
 | Script | Makes | Contains |
 |---|---|---|
-| `room.py` | `room.glb`, `room-light.webp`, `room-env.hdr` | Walls, floor, ceiling, window, furniture; baked light; what objects reflect |
-| `furniture.py` | part of `room.glb` | Mattress, pillow, cloth wardrobe, desk and door. Used by `room.py` |
+| `room.py` | `room.glb`, `room-light.webp`, `room-env.hdr` | Walls, floor, ceiling, window, door, furniture, hallway; baked light; what objects reflect |
+| `furniture.py` | part of `room.glb` | Mattress, pillow, cloth wardrobe and desk. Used by `room.py` |
 | `props.py` | part of `room.glb` | Clothes on the door, rice cooker, calendar, sandals, things on the desk. Used by `room.py` |
+| `door.py` | part of `room.glb` | The door frame, and the door with its hinge. Used by `room.py` |
 | `fan.py` | `fan.glb` | Standing fan with a stand, a turning head and spinning blades |
+| `ibu_kos.py` | `ibu-kos.glb` | The ibu kos: body, head, face and the arm with the sandal |
 | `bin.py` | `bin.glb`, `bin-shadow.webp` | Bin with soft shading; the shadow on the floor around it |
 | `paper.py` | `paper.glb` | Four squeeze stages of a crumpled exercise-book page |
 | `page.py` | `page.glb` | The flat sheet at the start of a round, with the shapes it goes through until it is a ball |
@@ -44,6 +46,20 @@ Trash bounces off the boxes in `FURNITURE`, and `furniture.py` and `props.py` bu
 Baked light ignores normal maps. Folds that must be visible belong in the shape or the color, as in `hanging_cloth`.
 
 All props share one picture with colors and patterns and two materials, so adding one costs no extra draw call. To add a prop: write a function in `props.py`, add it to `build`, and give it a box in `FURNITURE` if trash can hit it.
+
+## The door
+
+`door` in `room.glb` is one object with the clothes that hang on it, and its origin is the hinge. `src/ui/scene/Door.tsx` turns it. It opens into the hallway, so it never crosses the room. For the physics the back wall stays closed.
+
+Light is baked with the door closed, except in the hallway, which is baked with the door out of the way because nobody sees it otherwise. The game darkens the door a little as it opens.
+
+## The ibu kos
+
+Her parts are separate models that turn around their own origin (neck and shoulder), so she needs no skeleton. The face has three shapes: `shout`, `shut` (eyes) and `worry` (brows). `src/ui/scene/ibu-kos-poses.ts` decides what she does and when; the rules are in `src/game/visit.ts`.
+
+Colors and soft shadows are stored per point instead of in pictures. Only her daster has a picture. `ART_PREVIEW=1 npm run art -- ibu_kos` saves her faces to the temp folder.
+
+She stands behind the doorway: for the physics the wall there stays closed, and trash bounces off it.
 
 ## The hand
 

@@ -117,6 +117,10 @@ describe('challenge', () => {
     expect(readHash('#c=0400000500009c01001g0j001rgfjhr0001yggknchmxdt0').type).toBe('invalid')
   })
 
+  it('refuses links from before the ibu kos came in', () => {
+    expect(readHash('#c=0800000500005jr100100c001nhfk2g0001yggknchmsavg').type).toBe('invalid')
+  })
+
   it('decides the winner', () => {
     expect([outcomeOf(3, 2), outcomeOf(2, 3), outcomeOf(2, 2)]).toEqual(['win', 'lose', 'tie'])
   })
@@ -133,7 +137,7 @@ describe('golden', () => {
     const best = toShared(findBestThrow(round.throws)!)
     const code = encodeChallenge({ seed: 5, name: 'Budi', score: round.score, best })
     round.dispose()
-    expect(code).toBe('0800000500005jr100100c001nhfk2g0001yggknchmsavg')
+    expect(code).toBe('0c00000500005jr100100c001nhfk2g0001yggknchmv0vr')
 
     const landings: string[] = []
     for (const kind of ['paper', 'can', 'bag'] as ItemKind[]) {

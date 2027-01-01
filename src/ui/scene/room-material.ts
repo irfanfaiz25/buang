@@ -17,13 +17,15 @@ export const lightChunk = () =>
 /**
  * Reflections normally act as if the surroundings were infinitely far away. This bends them
  * to the walls of the room, so the window appears in the floor tiles where it should.
+ * The open door is outside those walls, and reflects what the doorway does.
  */
 export const reflectionChunk = () =>
   swap(
     ShaderChunk.envmap_physical_pars_fragment,
     'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );',
-    `vec3 toWall = ( mix( roomMin, roomMax, step( vec3( 0.0 ), reflectVec ) ) - vRoomPosition ) / reflectVec;
-			reflectVec = vRoomPosition + reflectVec * min( min( toWall.x, toWall.y ), toWall.z ) - roomProbe;
+    `vec3 inRoom = clamp( vRoomPosition, roomMin, roomMax );
+			vec3 toWall = ( mix( roomMin, roomMax, step( vec3( 0.0 ), reflectVec ) ) - inRoom ) / reflectVec;
+			reflectVec = inRoom + reflectVec * min( min( toWall.x, toWall.y ), toWall.z ) - roomProbe;
 			vec4 envMapColor = textureLod( envMap, envMapRotation * normalize( reflectVec ), roughnessToMip( roughness ) );`,
   )
 

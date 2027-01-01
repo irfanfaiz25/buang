@@ -147,9 +147,27 @@ export const FAN = {
 export const ROUND = {
   seconds: 45,
   hitsPerSpot: 3,
-  /** Ibu kos knocks at a random moment in this window (seconds after the start). */
-  knock: [25, 40] as Range,
-  knockSeconds: 5,
+}
+
+/** The ibu kos comes to look once per round. All in seconds; visit.ts puts them in order. */
+export const VISIT = {
+  /** She knocks at a random moment in this window. The longest visit still ends before time is up. */
+  knock: [20, 33] as Range,
+  /** From the knock until the door opens. */
+  warning: 1.8,
+  look: 3,
+  /** How often she pretends to leave, for how long, and how long she then looks again. */
+  trickChance: 1 / 3,
+  pretend: 0.8,
+  secondLook: 1.3,
+  reward: 5,
+  /** Throws this soon after the door opens are forgiven. */
+  grace: 0.3,
+  /**
+   * How close to the back wall something must come to hit her (metres). Includes its own size, and
+   * the distance a hard throw covers in one tick, because impacts report where it was just before.
+   */
+  doorwayDepth: 0.4,
 }
 
 export const SCORE = {
@@ -159,7 +177,8 @@ export const SCORE = {
   distance: { near: 1, middle: 1.25, far: 1.5 } satisfies Record<BinSpot, number>,
   comboStep: 0.5,
   maxCombo: 3,
-  knock: 2,
+  /** For hits after she left without having seen a throw. */
+  reward: 2,
 }
 
 /** The last item of a round lands in slow motion. */

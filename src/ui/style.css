@@ -70,6 +70,13 @@ body {
   display: inline-block; max-width: 420px; padding: 8px 16px; border-radius: 12px;
   background: var(--rust); color: #fff; font-size: 18px;
 }
+/* Just below the door, so it never hides her face. */
+.banner.visit { inset: 51% 16px auto; }
+.banner.visit span { font: 400 21px/1.3 var(--display); animation: pop-in 0.18s; }
+.banner .watching { background: var(--ink); }
+.banner .caught { background: #a3210f; }
+.banner .reward { background: var(--teal); }
+@keyframes pop-in { from { transform: scale(0.7); } }
 
 .popup {
   position: fixed; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -144,7 +151,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .popup { animation: fade 1.1s both; }
-  .logo, .beat, .clock strong { animation: none !important; }
+  .logo, .beat, .clock strong, .banner.visit span { animation: none !important; }
   @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 }
 /* A phone on its side has no room for both. */
@@ -152,6 +159,7 @@ body {
   .logo.small { display: none; }
   .logo:not(.small) { width: 210px; top: calc(62px + env(safe-area-inset-top)); }
   .banner { top: calc(66px + env(safe-area-inset-top)); }
+  .banner.visit { top: 45%; }
 }
 @media (min-height: 621px) {
   .logo.small ~ .banner { top: calc(140px + env(safe-area-inset-top)); }

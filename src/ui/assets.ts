@@ -22,9 +22,22 @@ export interface HandModel {
   grips: Record<'open' | 'page' | `${ItemKind}-loose` | `${ItemKind}-tight`, Grip>
 }
 
+/** Each part turns around its own origin. The face sits on the head and carries the SHAPES. */
+export interface IbuKosModel {
+  root: Group
+  head: Object3D
+  face: Object3D
+  arm: Object3D
+  /** Sets how strong each shape of the face is, 0 to 1. */
+  express(strength: Record<(typeof FACE_SHAPES)[number], number>): void
+}
+
 /** Everything made by the scripts in /art. */
 export interface Assets {
   room: Group
+  /** Parts of the room. The door turns around its own origin, the hinge. The hallway is only seen behind it. */
+  door: Object3D
+  hallway: Object3D
   /** Baked light for the room, on its second set of texture coordinates. */
   roomLight: Texture
   /** What the room looks like from its middle; lights and reflects in everything else. */
@@ -39,6 +52,7 @@ export interface Assets {
   hand: HandModel
   /** The head and blades move, the stand does not. */
   fan: { stand: Object3D; head: Object3D; blades: Object3D }
+  ibuKos: IbuKosModel
 }
 
 /** Turns downloaded files into models and pictures, or fails as a whole: a half-loaded room is not playable. */
@@ -46,7 +60,7 @@ export async function unpackAssets(files: Files): Promise<Assets> {
   const models = new GLTFLoader()
   const images = new TextureLoader()
   const model = (name: FileName) => models.parseAsync(files[name], '')
-  const [room, roomLight, environment, bin, binShadow, paper, can, bag, page, hand, fan] = await Promise.all([
+  const [room, roomLight, environment, bin, binShadow, paper, can, bag, page, hand, fan, ibuKos] = await Promise.all([
     model('room.glb'),
     withUrl(files['room-light.webp'], (url) => images.loadAsync(url)),
     withUrl(files['room-env.hdr'], (url) => new HDRLoader().loadAsync(url)),
@@ -58,6 +72,7 @@ export async function unpackAssets(files: Files): Promise<Assets> {
     model('page.glb'),
     model('hand.glb'),
     model('fan.glb'),
+    model('ibu-kos.glb'),
   ])
   roomLight.colorSpace = SRGBColorSpace
   // Models use textures with the first row at the top.
@@ -66,6 +81,8 @@ export async function unpackAssets(files: Files): Promise<Assets> {
   environment.mapping = EquirectangularReflectionMapping
   return {
     room: room.scene,
+    door: partNamed(room.scene, 'door'),
+    hallway: partNamed(room.scene, 'hallway'),
     roomLight,
     environment,
     bin: meshNamed(bin.scene, 'bin'),
@@ -74,6 +91,7 @@ export async function unpackAssets(files: Files): Promise<Assets> {
     page: foldedPage(page.scene),
     hand: handModel(hand.scene, hand.animations),
     fan: { stand: partNamed(fan.scene, 'stand'), head: partNamed(fan.scene, 'head'), blades: partNamed(fan.scene, 'blades') },
+    ibuKos: ibuKosModel(ibuKos.scene),
   }
 }
 
@@ -128,6 +146,22 @@ function foldedPage(scene: Group) {
   material.flatShading = true
   page.frustumCulled = false
   return page
+}
+
+/** Shapes of her face, in the order of its morph targets. */
+export const FACE_SHAPES = ['shout', 'shut', 'worry'] as const
+
+function ibuKosModel(root: Group): IbuKosModel {
+  const [head, face, arm] = ['head', 'face', 'arm'].map((name) => partNamed(root, name))
+  const meshes: Mesh[] = []
+  face.traverse((o) => {
+    if (o instanceof Mesh) meshes.push(o)
+  })
+  if (meshes.some((m) => FACE_SHAPES.some((name, i) => m.morphTargetDictionary?.[name] !== i))) throw new Error('Her face has other shapes than expected')
+  return {
+    root, head, face, arm,
+    express: (strength) => meshes.forEach((m) => FACE_SHAPES.forEach((name, i) => (m.morphTargetInfluences![i] = strength[name]))),
+  }
 }
 
 function stages(scene: Group, kind: ItemKind) {

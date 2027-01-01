@@ -7,7 +7,7 @@ import { INPUT_SCALE } from './gesture'
  * Raise this when a change makes an old link play differently: item or physics numbers,
  * the round plan, or this format. The "golden" test fails when that happens.
  */
-export const CHALLENGE_VERSION = 2
+export const CHALLENGE_VERSION = 3
 
 const PREFIX = '#c='
 const SPOTS: readonly BinSpot[] = ['near', 'middle', 'far']

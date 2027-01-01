@@ -1,5 +1,6 @@
 """
-The boarding room: walls, floor, ceiling, window, furniture and props, with the late afternoon light baked in.
+The boarding room: walls, floor, ceiling, window, door, furniture and props, and the piece of hallway behind the
+door, with the late afternoon light baked in.
 Writes room.glb, room-light.webp (light map) and room-env.hdr (what items reflect).
 """
 import math
@@ -10,6 +11,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy
+import door
 import fan
 import furniture
 import numpy as np
@@ -19,12 +21,13 @@ from common import (
     normals_from_height, read_pixels, require_light, save_webp, select_only, start,
 )
 from mathutils import Vector
-from shapes import Boxes, light_uv
+from shapes import Boxes, join, light_uv
 
 W = SETTINGS["room"]["halfWidth"]
 H = SETTINGS["room"]["height"]
 BACK = SETTINGS["room"]["back"]
 FRONT = SETTINGS["room"]["front"]
+DOOR = SETTINGS["door"]
 DEPTH = FRONT - BACK
 
 # Lower part of the walls has darker, glossier paint, as in many Indonesian houses.
@@ -32,7 +35,9 @@ BAND = 1.05
 TILE = 0.4
 # Window opening in the back wall.
 WX0, WX1, WY0, WY1 = 0.22, 1.12, 1.05, 2.1
-WALL_DEPTH = 0.12
+WALL_DEPTH = door.WALL_DEPTH
+# The hallway runs along the back wall, from HX0 to HX1. It ends before the window, which looks outside.
+HX0, HX1, HALL_DEPTH = -1.9, 0.1, 1.3
 
 # Light map: where each surface sits (pixels in a 2048 atlas) and its size.
 ATLAS = 2048
@@ -42,9 +47,12 @@ RECTS = {
     "back": (756, 610, 832, 702),
     "right": (0, 1334, 798, 378),
     "ceiling": (0, 1728, 278, 312),
-    "front": (820, 1334, 332, 280),
+    "front": (2018, 8, 24, 24),  # Nobody sees this wall.
+    "door": (820, 1334, 332, 378),
     "trim": (1604, 610, 430, 700),
-    "furniture": (1168, 1330, 872, 710),
+    "furniture": (1168, 1330, 700, 710),
+    "hall-wall": (1884, 1330, 156, 400),
+    "hall-floor": (1884, 1746, 156, 294),
     "props": (294, 1728, 858, 312),
 }
 # The light map stores light / LIGHT_SCALE. Travels in room.glb with PROBE, so the game always matches.
@@ -150,9 +158,14 @@ def bands(w, x0=0.0, x1=None):
     return [(x0, x1, 0, BAND, "wall-lower"), (x0, x1, BAND, H, "wall-upper")]
 
 
+# The back wall has two openings: the door on the left and the window on the right.
+DX0, DX1 = (W + x for x in DOOR["x"])
 back_wall = [
-    (0, 2 * W, 0, WY0, "wall-lower"),
-    (0, W + WX0, WY0, WY1, "wall-upper"),
+    (0, DX0, 0, WY0, "wall-lower"),
+    (DX1, 2 * W, 0, WY0, "wall-lower"),
+    (0, DX0, WY0, WY1, "wall-upper"),
+    (DX0, DX1, DOOR["height"], WY1, "wall-upper"),
+    (DX1, W + WX0, WY0, WY1, "wall-upper"),
     (W + WX1, 2 * W, WY0, WY1, "wall-upper"),
     (0, 2 * W, WY1, H, "wall-upper"),
 ]
@@ -164,6 +177,21 @@ surfaces = [
     surface("ceiling", (-W, H, BACK), (2 * W, 0, 0), (0, 0, DEPTH), [(0, 2 * W, 0, DEPTH, "ceiling")]),
     surface("front", (W, 0, FRONT), (-2 * W, 0, 0), (0, H, 0), bands(2 * W)),
 ]
+
+HALL = HX1 - HX0
+HALL_BACK = BACK - HALL_DEPTH
+hall_surfaces = [
+    surface("hall-wall", (HX0, 0, HALL_BACK), (HALL, 0, 0), (0, H, 0), bands(HALL)),
+    # Starts behind the threshold.
+    surface("hall-floor", (HX0, 0, BACK - WALL_DEPTH), (HALL, 0, 0), (0, 0, WALL_DEPTH - HALL_DEPTH),
+            [(0, HALL, 0, HALL_DEPTH - WALL_DEPTH, "floor")]),
+]
+# The rest of the hallway is out of sight, and only keeps daylight out during the bake.
+mesh_object(
+    "hall-shell",
+    [game(x, y, z) for x in (HX0, HX1) for y in (0, H) for z in (HALL_BACK, BACK)],
+    [(0, 1, 3, 2), (4, 6, 7, 5), (2, 3, 7, 6)], [MATERIALS["ceiling"]],
+)
 
 
 # --- Window ---------------------------------------------------------------------------------
@@ -200,8 +228,11 @@ furniture_object, furniture_materials = furniture.build()
 MATERIALS |= furniture_materials
 light_uv(furniture_object, RECTS["furniture"], ATLAS, margin=0.006)
 
-props_object, props_materials = props.build(RECTS["props"], ATLAS)
+props_object, clothes, props_materials = props.build(RECTS["props"], ATLAS)
 MATERIALS |= props_materials
+# The clothes swing along with the door they hang on.
+door_object = door.build(furniture_materials, clothes)
+light_uv(door_object, RECTS["door"], ATLAS, margin=0.006)
 # The game draws the fan itself, because it moves. Here it only adds its shadow.
 fan.place_in_room()
 
@@ -235,9 +266,9 @@ emission.inputs["Strength"].default_value = 3.0
 links.new(texture.outputs[0], emission.inputs[0])
 links.new(emission.outputs[0], nodes.new("ShaderNodeOutputMaterial").inputs[0])
 z = BACK - 0.9
-corners = [(-1.6, 0.0, z), (3.0, 0.0, z), (3.0, 3.2, z), (-1.6, 3.2, z)]
+corners = [(HX1, 0.0, z), (3.0, 0.0, z), (3.0, 3.2, z), (HX1, 3.2, z)]
 outside = mesh_object("outside", [game(*c) for c in corners], [(0, 1, 2, 3)], [outside_material], None,
-                      {"UVMap": [(0, 0), (1, 0), (1, 1), (0, 1)]})
+                      {"UVMap": [(0.37, 0), (1, 0), (1, 1), (0.37, 1)]})
 # A picture, not a light: the sun and sky lamps below do the lighting.
 outside.visible_diffuse = False
 outside.visible_shadow = False
@@ -268,6 +299,8 @@ lamp("sky", "AREA", (middle, center.y, outer - 0.03), (middle, center.y - 0.25, 
      shape="RECTANGLE", size=WX1 - WX0, size_y=WY1 - WY0)
 # Light from the open door and corridor behind the player.
 lamp("corridor", "AREA", (0.2, 1.7, FRONT - 0.05), (0, 0.9, -3), (0.86, 0.93, 1.0), 26, shape="RECTANGLE", size=1.6, size_y=1.8)
+# A weak bulb further down the hallway. Dark on purpose, so whoever opens the door stands out.
+lamp("bulb", "POINT", (-1.6, 2.3, BACK - 0.7), (-1.6, 0, BACK - 0.7), (1.0, 0.74, 0.46), 1.2, shadow_soft_size=0.06)
 
 
 # --- Bake -----------------------------------------------------------------------------------
@@ -279,7 +312,7 @@ for mat in MATERIALS.values():
         bumps.append((mat, link.from_socket, link.to_socket))
         mat.node_tree.links.remove(link)
 
-baked = [*surfaces, trim_object, furniture_object, props_object]
+baked = [*surfaces, trim_object, furniture_object, props_object, door_object, *hall_surfaces]
 # The bake takes minutes. ART_REUSE_LIGHT=1 repeats only the steps after it.
 CACHE = os.path.join(tempfile.gettempdir(), f"buang-room-light{'-draft' if DRAFT else ''}.npy")
 
@@ -295,12 +328,15 @@ def bake_light():
     for obj in baked:
         obj.data.uv_layers["Light"].active = True
         select_only(obj)
+        # The hallway is only ever seen through the open door, so that is how it is lit.
+        door_object.hide_render = obj in hall_surfaces
         bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=6, use_clear=False)
         print("baked", obj.name, flush=True)
+    door_object.hide_render = False
 
     light = read_pixels(light_image)[..., :3]
     for name, (px, py, pw, ph) in RECTS.items():
-        if name not in ("trim", "back", "furniture", "props"):  # These have gaps by design.
+        if name not in ("trim", "back", "furniture", "props", "door"):  # These have gaps by design.
             area = DEPTH * (2 * W if name in ("floor", "ceiling") else H)
             require_light(name, light[py : py + ph, px : px + pw], furniture.covered_share(name, area))
     for mat in MATERIALS.values():
@@ -397,6 +433,8 @@ for obj in baked:
 front = next(s for s in surfaces if s.name == "front")
 # Never on screen: it only blocks and bounces light during the bake.
 baked.remove(front)
+# The game only draws the hallway while the door is open, so it is one object.
+baked = [obj for obj in baked if obj not in hall_surfaces] + [join("hallway", hall_surfaces)]
 for obj in baked:
     obj["lightScale"] = LIGHT_SCALE
     obj["probe"] = PROBE

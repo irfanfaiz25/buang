@@ -10,7 +10,7 @@ export function HitPopup({ hit: { score, spot } }: { hit: LastHit }) {
     score.clean && strings.clean,
     score.bounces > 0 && `${strings.bounce} ×${score.bounces}`,
     score.combo > 1 && `${strings.combo} ×${formatNumber(score.combo)}`,
-    score.knock && strings.knockBonus,
+    score.reward && strings.rewardBonus,
   ].filter((text) => typeof text === 'string')
   return (
     <div className={score.points >= 400 ? 'popup big' : 'popup'} style={{ left: `${left * 100}%`, top: `${top * 100}%` }}>

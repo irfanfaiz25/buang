@@ -1,6 +1,7 @@
 import { ROOM, clamp, type ItemKind } from '../game/config'
 import { loadMuted, saveMuted } from '../game/storage'
 import type { Surface } from '../game/sim'
+import type { VisitPhase } from '../game/visit'
 import { mixer, type ClipName } from './mixer'
 
 /** What everything in the game sounds like. mixer.ts does the playing. */
@@ -62,11 +63,9 @@ export const loudness = (speed: number, distance: number) => clamp(speed / 5, 0,
 
 /** The ibu kos behind the door, a little to the left. */
 const DOOR_PAN = -0.25
-/** Seconds after the first knock. She only starts when the knocking is over. */
-const SPEAKS_AFTER = 1.8
-/** Longer than any of her lines. */
-const LINE_SECONDS = 1.8
-const visit = { stops: [] as ((() => void) | undefined)[], quietAt: 0, praised: true }
+/** What she still has to say or knock in this visit. */
+let pending: ((() => void) | undefined)[] = []
+let doorOpen = false
 
 export const sound = {
   squeeze: (kind: ItemKind) => mixer.play(`squeeze-${kind}`, { volume: kind === 'can' ? 0.6 : 0.55 }),
@@ -78,34 +77,39 @@ export const sound = {
     mixer.play(`land-${kind}`, { volume: force * item, pan })
     if (clip) mixer.play(clip, { volume: force * volume, rate, pan })
   },
-  /** streak counts from 1. knock: the ibu kos is at the door. */
-  hit(streak: number, knock: boolean) {
+  /** streak counts from 1. */
+  hit(streak: number) {
     mixer.play('bin', { volume: 0.6 })
     const note = NOTES[clamp(streak - 1, 0, NOTES.length - 1)]
     mixer.note(note, { volume: 0.16, delay: 0.05 })
     mixer.note(note * 1.5, { volume: 0.12, delay: 0.14 })
-    if (!knock || visit.praised) return
-    visit.praised = true
-    // She finishes her complaint first.
-    const delay = Math.max(0.35, visit.quietAt - performance.now() / 1000)
-    visit.stops.push(mixer.play('kos-happy', { volume: 1.3, pan: DOOR_PAN, delay }))
   },
   binMoved: () => mixer.play('bin-move', { volume: 0.5, rate: 0.9 }),
-  knock() {
-    // Twice: the ibu kos is not patient.
-    visit.stops = [
-      mixer.play('knock', { volume: 1.2, pan: DOOR_PAN }),
-      mixer.play('knock', { volume: 1.4, pan: DOOR_PAN, delay: 1.1 }),
-      mixer.play('kos-angry', { volume: 1.3, pan: DOOR_PAN, delay: SPEAKS_AFTER }),
-    ]
-    visit.quietAt = performance.now() / 1000 + SPEAKS_AFTER + LINE_SECONDS
-    visit.praised = false
+  /** The ibu kos at the door. She is silent while she looks: the player has to watch her. Only the door is heard. */
+  visit(phase: VisitPhase) {
+    const here = phase === 'watching' || phase === 'caught'
+    if (phase === 'watching') pending.push(mixer.play('door-open', { volume: 0.7, pan: DOOR_PAN }))
+    else if (phase === 'leaving') pending.push(mixer.play('door-creak', { volume: 0.5, pan: DOOR_PAN }))
+    else if (doorOpen && !here) pending.push(mixer.play('door-close', { volume: 0.8, pan: DOOR_PAN }))
+    doorOpen = here || phase === 'leaving'
+
+    if (phase === 'knock') {
+      // Twice: she is not patient.
+      pending = [
+        mixer.play('knock', { volume: 1.2, pan: DOOR_PAN }),
+        mixer.play('knock', { volume: 1.4, pan: DOOR_PAN, delay: 0.95 }),
+      ]
+    } else if (phase === 'caught') {
+      pending.push(mixer.play('kos-angry', { volume: 1.5, pan: DOOR_PAN, delay: 0.15 }))
+    } else if (phase === 'reward') {
+      pending.push(mixer.play('kos-happy', { volume: 1.3, pan: DOOR_PAN, delay: 0.5 }))
+    }
   },
   /** For a new round: what she still wanted to say belongs to the old one. */
   endVisit() {
-    visit.stops.forEach((stop) => stop?.())
-    visit.stops = []
-    visit.praised = true
+    pending.forEach((stop) => stop?.())
+    pending = []
+    doorOpen = false
   },
   tick: () => mixer.note(1320, { volume: 0.08, seconds: 0.08 }),
   timeUp() {

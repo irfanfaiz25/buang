@@ -8,6 +8,7 @@ import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
 import type { HitScore } from './scoring'
 import { loadBest, saveBest } from './storage'
 import { sound } from '../audio/sound'
+import type { VisitPhase } from './visit'
 import { fanAngle } from './wind'
 
 /** The score to beat. */
@@ -52,7 +53,7 @@ export interface View {
   secondsLeft: number
   score: number
   combo: number
-  knocking: boolean
+  visit: VisitPhase
   lastHit?: LastHit
   lastThrow?: { flick: Flick; input: ThrowInput }
   result?: Result
@@ -60,7 +61,7 @@ export interface View {
 
 const REPLAY_SPEED = 0.6
 const WARNING_SECONDS = 5
-const vibrate = (ms: number) => navigator.vibrate?.(ms)
+const vibrate = (ms: number | number[]) => navigator.vibrate?.(ms)
 
 /** Connects gestures, the round, the replay and feedback. The 3D scene reads it every frame. */
 export class Game {
@@ -237,7 +238,7 @@ export class Game {
       case 'impact':
         return sound.impact(event.kind, event.surface, event.speed, event.at)
       case 'hit':
-        sound.hit(round.streak, event.score.knock)
+        sound.hit(round.streak)
         vibrate(35)
         return this.update({
           score: round.score,
@@ -248,13 +249,15 @@ export class Game {
         return this.update({ combo: round.combo })
       case 'binMoved':
         return sound.binMoved()
-      case 'knock':
-        sound.knock()
-        return vibrate(60)
+      case 'visit':
+        sound.visit(event.phase)
+        if (event.phase === 'knock') vibrate(60)
+        if (event.phase === 'caught') vibrate([80, 60, 160])
+        return this.update({ visit: event.phase, combo: round.combo })
       case 'timeUp':
         this.holding = false
         sound.timeUp()
-        return this.update({ phase: round.phase })
+        return this.update({ phase: round.phase, visit: round.visit })
       case 'done':
         // The rules are done with the round, the player not yet.
         this.finishIn = this.lastThrowHit() ? FINALE.celebrate : FINALE.sigh
@@ -264,10 +267,10 @@ export class Game {
 
   /** Clock-driven values change on their own, so compare instead of updating every step. */
   private syncClock() {
-    const { secondsLeft, knocking, phase } = this.round
-    if (secondsLeft === this.view.secondsLeft && knocking === this.view.knocking) return
-    if (phase === 'playing' && secondsLeft !== this.view.secondsLeft && secondsLeft <= WARNING_SECONDS) sound.tick()
-    this.update({ secondsLeft, knocking })
+    const { secondsLeft, phase } = this.round
+    if (secondsLeft === this.view.secondsLeft) return
+    if (phase === 'playing' && secondsLeft <= WARNING_SECONDS) sound.tick()
+    this.update({ secondsLeft })
   }
 
   private lastThrowHit() {
@@ -304,9 +307,9 @@ export class Game {
   }
 
   private freshView(): View {
-    const { phase, secondsLeft, score, combo, knocking } = this.round
+    const { phase, secondsLeft, score, combo, visit } = this.round
     const rival = this.challenge ? { name: this.challenge.name, score: this.challenge.score } : undefined
-    return { screen: this.screen, rival, phase, secondsLeft, score, combo, knocking }
+    return { screen: this.screen, rival, phase, secondsLeft, score, combo, visit }
   }
 
   private update(change: Partial<View>) {

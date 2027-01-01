@@ -4,7 +4,7 @@ import { formatNumber, strings } from './strings'
 import { useCountUp } from './useCountUp'
 
 export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean }) {
-  const { rival, phase, secondsLeft, score, combo, knocking, lastHit } = view
+  const { rival, phase, secondsLeft, score, combo, visit, lastHit } = view
   const shownScore = useCountUp(score, 0.45)
   // The animation runs again whenever its name changes.
   const beat = lastHit ? (lastHit.id % 2 ? 'beat odd' : 'beat even') : ''
@@ -32,8 +32,11 @@ export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean })
       </div>
       <div className="banner" role="status">
         {phase === 'ready' && invalidLink && <span>{strings.invalidLink}</span>}
-        {knocking && <span>{strings.knock}</span>}
         {phase === 'settling' && <span>{strings.timeUp}</span>}
+      </div>
+      <div className="banner visit" role="status">
+        {/* Nothing while she pretends to leave: noticing that is the player's job. */}
+        {visit !== 'none' && visit !== 'leaving' && <span className={visit}>{strings.visit[visit]}</span>}
       </div>
       {/* The key restarts the animation for every hit. */}
       {lastHit && <HitPopup key={lastHit.id} hit={lastHit} />}

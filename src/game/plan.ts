@@ -1,5 +1,6 @@
-import { ROUND, mix, toTicks, type BinSpot, type ItemKind } from './config'
+import type { BinSpot, ItemKind } from './config'
 import { createRandom, shuffle } from './random'
+import { planVisit } from './visit'
 
 /** A list that grows on demand, always in the same order for the same seed. */
 function endless<T>(more: (last: T | undefined) => T[]) {
@@ -18,7 +19,7 @@ export function createPlan(seed: number) {
   const itemRandom = createRandom(seed ^ 0x1f3d5b79)
   const spotRandom = createRandom(seed ^ 0x2e4c6a88)
   const phaseRandom = createRandom(seed ^ 0x3a5c7e91)
-  const knockRandom = createRandom(seed ^ 0x4b6d8fa2)
+  const visitRandom = createRandom(seed ^ 0x4b6d8fa2)
   return {
     /** Item of the nth throw. Every round opens with paper; shuffled groups keep the mix fair. */
     item: endless<ItemKind>((last) =>
@@ -32,7 +33,7 @@ export function createPlan(seed: number) {
     }),
     /** Flutter phase of the nth throw. */
     phase: endless<number>(() => [phaseRandom()]),
-    knockTick: toTicks(mix(ROUND.knock, knockRandom())),
+    visit: planVisit(visitRandom),
   }
 }
 

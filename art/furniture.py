@@ -1,16 +1,15 @@
 """
-The big things in the room: mattress, cloth wardrobe, desk and door. Used by room.py.
+The big things in the room: mattress, cloth wardrobe, desk and door frame. Used by room.py.
 Sizes come from FURNITURE and DOOR in src/game/config.ts, which are also what trash bounces off,
 so models stay inside those boxes.
 """
 import math
 
+import door
 import numpy as np
 from common import PARTS, SETTINGS, array_image, material, noise, normals_from_height
 from shapes import Boxes, cloth_box, drop_faces, join, metric_uv, tube
 
-BACK = SETTINGS["room"]["back"]
-DOOR = SETTINGS["door"]
 TEXTURE = 512
 
 # Its own random numbers, so changing furniture never changes the walls.
@@ -201,39 +200,6 @@ def desk(mats):
     return [wood, handles]
 
 
-def door(mats):
-    """Panelled door, nearly flush with the wall: trash bounces off the flat wall behind it."""
-    (x0, x1), top = DOOR["x"], DOOR["height"]
-    wood = Boxes()
-    frame, out = 0.055, BACK + 0.016
-    wood.add(x0 - frame, x0, 0, top + frame, BACK, out)
-    wood.add(x1, x1 + frame, 0, top + frame, BACK, out)
-    wood.add(x0, x1, top, top + frame, BACK, out)
-    # The leaf: stiles and rails around sunken panels.
-    face, sunk = BACK + 0.012, BACK + 0.003
-    stile, a, b = 0.11, x0 + 0.004, x1 - 0.004
-    middle = (a + b) / 2
-    rails = [(0.008, 0.2), (0.86, 1.02), (top - 0.13, top - 0.004)]
-    wood.add(a, b, 0.008, top - 0.004, BACK, sunk)
-    wood.add(a, a + stile, 0.008, top - 0.004, sunk, face)
-    wood.add(b - stile, b, 0.008, top - 0.004, sunk, face)
-    for y0, y1 in rails:
-        wood.add(a + stile, b - stile, y0, y1, sunk, face)
-    for y0, y1 in ((rails[0][1], rails[1][0]), (rails[1][1], rails[2][0])):
-        wood.add(middle - 0.045, middle + 0.045, y0, y1, sunk, face)
-        for c, d in ((a + stile, middle - 0.045), (middle + 0.045, b - stile)):
-            wood.add(c + 0.028, d - 0.028, y0 + 0.028, y1 - 0.028, sunk, face - 0.002)
-    leaf = wood.build("door", [mats["door-wood"]])
-    drop_faces(leaf, lambda c, n: n[2] < -0.9 or n[1] < -0.9 and c[1] < 0.01)
-    metric_uv(leaf, 0.9, grain="y")
-    plate = Boxes()
-    x = b - stile / 2
-    plate.add(x - 0.018, x + 0.018, 0.88, 1.08, face, face + 0.004)
-    lock = plate.build("lock", [mats["steel"]])
-    lever = tube("lever", mats["steel"], [(x, 1.02, face), (x, 1.02, face + 0.03), (x - 0.02, 1.02, face + 0.034), (x - 0.1, 1.018, face + 0.034)], 0.007)
-    return [leaf, lock, lever]
-
-
 def covered_share(surface, area):
     """How much of the floor or a side wall is hidden by furniture standing against it."""
     half_width = SETTINGS["room"]["halfWidth"]
@@ -251,7 +217,7 @@ def covered_share(surface, area):
 def build():
     """Returns all furniture as one object, and its materials by name."""
     mats = make_materials()
-    parts = [*mattress(mats), *wardrobe(mats), *desk(mats), *door(mats)]
+    parts = [*mattress(mats), *wardrobe(mats), *desk(mats), door.frame(mats)]
     for part in parts:
         if "UVMap" not in part.data.uv_layers:
             metric_uv(part)

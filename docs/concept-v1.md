@@ -67,7 +67,7 @@ The trade-off is always time against control. An unsqueezed can is best for boun
 - Walls, wardrobe and desk are usable for bounce shots.
 - Missed items stay on the floor, so a poor round visibly makes the room messy.
 
-One surprise per round: the landlady (ibu kos) knocks at a random moment in the last 20 seconds. Hits score double for 5 seconds.
+One surprise per round: the landlady (ibu kos) visits. Version 1 only had her knock; since version 2 she opens the door and watches, and the player has to stop throwing. Rules in [concept-v2.md](concept-v2.md).
 
 ## 7. Scoring
 
@@ -154,7 +154,7 @@ All light is baked, and moving items get soft shadow spots instead of real shado
 
 **Sound**
 - Squeeze, throw, impact and bin hit for each item
-- Fan, room ambience, door knock, ibu kos voice line
+- Fan, room ambience, door knock and creak, ibu kos voice lines
 - Combo, time warning and result sounds
 
 **Interface**
