@@ -13,8 +13,10 @@ export const COUNTERS = {
   loaded: 1,
   /** Seconds until then, only for visits that got there. */
   load_seconds: 120,
-  /** The loading screen gave up. */
+  /** The loading screen gave up, mostly because of the connection. */
   failed: 1,
+  /** The device or browser cannot show 3D. */
+  no_3d: 1,
   /** Threw something. */
   played: 1,
   /** Rounds played to the end. */

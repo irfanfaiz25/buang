@@ -9,7 +9,7 @@ Needs the Wrangler login that `npm run deploy` uses. Numbers appear when a playe
 
 ## What is stored
 
-One row per day (Jakarta time) with totals: visits, people who came back, opened challenges, loaded games and how long that took, failed loads, people who played, finished rounds and sent challenges. No cookie, id, name, score, address or device. Two visits cannot be told apart or linked.
+One row per day (Jakarta time) with totals: visits, people who came back, opened challenges, loaded games and how long that took, failed loads, devices without 3D, people who played, finished rounds and sent challenges. No cookie, id, name, score, address or device. Two visits cannot be told apart or linked.
 
 Not counted: `npm run dev`, addresses with `?debug`, and automated browsers.
 
