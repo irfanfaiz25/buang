@@ -1,14 +1,18 @@
 import type { View } from '../game/game'
-import type { HitScore } from '../game/scoring'
+import { HitPopup } from './HitPopup'
 import { formatNumber, strings } from './strings'
+import { useCountUp } from './useCountUp'
 
 export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean }) {
   const { rival, phase, secondsLeft, score, combo, knocking, lastHit } = view
+  const shownScore = useCountUp(score, 0.45)
+  // The animation runs again whenever its name changes.
+  const beat = lastHit ? (lastHit.id % 2 ? 'beat odd' : 'beat even') : ''
   return (
     <>
       <div className="hud">
         <div>
-          <strong>{formatNumber(score)}</strong>
+          <strong className={beat}>{formatNumber(shownScore)}</strong>
           <span>{strings.score}</span>
           {rival && (
             <span className={score > rival.score ? 'target passed' : 'target'}>
@@ -17,12 +21,12 @@ export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean })
           )}
           {combo > 1 && (
             <span className="combo">
-              {strings.combo} x{formatNumber(combo)}
+              {strings.combo} ×{formatNumber(combo)}
             </span>
           )}
         </div>
         <div className={phase === 'playing' && secondsLeft <= 5 ? 'clock low' : 'clock'}>
-          <strong>{secondsLeft}</strong>
+          <strong key={secondsLeft}>{secondsLeft}</strong>
           <span>{strings.seconds}</span>
         </div>
       </div>
@@ -32,22 +36,8 @@ export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean })
         {phase === 'settling' && <span>{strings.timeUp}</span>}
       </div>
       {/* The key restarts the animation for every hit. */}
-      {lastHit && <HitPopup key={lastHit.id} score={lastHit.score} />}
+      {lastHit && <HitPopup key={lastHit.id} hit={lastHit} />}
       {phase === 'ready' && <p className="hint">{strings.hint}</p>}
     </>
-  )
-}
-
-function HitPopup({ score }: { score: HitScore }) {
-  return (
-    <div className="popup">
-      <strong>+{formatNumber(score.points)}</strong>
-      {score.bounces > 0 && (
-        <span>
-          {strings.bounce} x{score.bounces}
-        </span>
-      )}
-      {score.clean && <span>{strings.clean}</span>}
-    </div>
   )
 }

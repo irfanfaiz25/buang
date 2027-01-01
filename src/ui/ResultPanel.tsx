@@ -2,6 +2,7 @@ import type { Challenge } from '../game/challenge'
 import type { Result, Rival } from '../game/game'
 import { ShareChallenge } from './ShareChallenge'
 import { formatNumber, strings } from './strings'
+import { useCountUp } from './useCountUp'
 
 interface Props {
   result: Result
@@ -55,12 +56,17 @@ export function ResultPanel({ result, rival, onAgain, onFreePlay, createChalleng
 }
 
 function Solo({ result }: { result: Result }) {
+  const shown = useCountUp(result.score, 0.9, 0)
   return (
     <>
       {result.newBest && <p className="new-best">{strings.newBest}</p>}
       <h1 id="result-title">
-        <span className="sr-only">{strings.score} </span>
-        <span className="big-score">{formatNumber(result.score)}</span>
+        <span className="sr-only">
+          {strings.score} {formatNumber(result.score)}
+        </span>
+        <span className="big-score" aria-hidden="true">
+          {formatNumber(shown)}
+        </span>
       </h1>
       <dl>
         <Fact label={strings.hits} value={`${result.hits}/${result.throws}`} />

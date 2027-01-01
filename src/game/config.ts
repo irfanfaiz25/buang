@@ -84,11 +84,56 @@ export const ITEMS: Record<ItemKind, ItemSpec> = {
   },
 }
 
+/** A box in the room, from its lowest to its highest corner. */
+export interface Box {
+  x: readonly [number, number]
+  y: readonly [number, number]
+  z: readonly [number, number]
+}
+
+/**
+ * What trash can bounce off or land on. The 3D models are built around these same boxes
+ * (art/furniture.py and art/props.py), so run `npm run art -- room` after a change.
+ */
+export const FURNITURE = {
+  mattress: {
+    surface: 'soft',
+    parts: {
+      base: { x: [0.68, 1.6], y: [0, 0.16], z: [-3.35, -1.45] },
+      pillow: { x: [0.84, 1.44], y: [0.16, 0.25], z: [-3.28, -2.9] },
+    },
+  },
+  wardrobe: {
+    surface: 'furniture',
+    parts: { body: { x: [-1.6, -1.1], y: [0, 1.7], z: [-3.95, -3.05] } },
+  },
+  desk: {
+    surface: 'furniture',
+    parts: {
+      top: { x: [0.76, 1.58], y: [0.71, 0.74], z: [-4.7, -4.2] },
+      left: { x: [0.78, 0.81], y: [0, 0.71], z: [-4.68, -4.23] },
+      right: { x: [1.53, 1.56], y: [0, 0.71], z: [-4.68, -4.23] },
+      drawer: { x: [0.81, 1.53], y: [0.58, 0.71], z: [-4.68, -4.24] },
+    },
+  },
+  laptop: { surface: 'furniture', parts: { screen: { x: [1, 1.32], y: [0.74, 0.95], z: [-4.6, -4.52] } } },
+  books: { surface: 'furniture', parts: { pile: { x: [0.79, 0.96], y: [0.74, 0.86], z: [-4.64, -4.41] } } },
+  carton: { surface: 'furniture', parts: { box: { x: [-1.54, -1.2], y: [1.68, 1.92], z: [-3.72, -3.26] } } },
+  riceCooker: { surface: 'furniture', parts: { body: { x: [-0.02, 0.22], y: [0, 0.26], z: [-4.66, -4.42] } } },
+  sarong: { surface: 'soft', parts: { folded: { x: [1.02, 1.5], y: [0.15, 0.21], z: [-1.92, -1.58] } } },
+  clothes: { surface: 'soft', parts: { hanging: { x: [-0.99, -0.33], y: [0.95, 1.68], z: [-4.7, -4.6] } } },
+} as const satisfies Record<string, { surface: 'soft' | 'furniture'; parts: Record<string, Box> }>
+
+/** The door in the back wall. Flat enough to need no physics of its own. */
+export const DOOR = { x: [-1.06, -0.26], height: 2 } as const
+
 /** A standing fan by the left wall that sweeps across the throwing path. */
 export const FAN = {
   x: -1.35,
   y: 1.15,
   z: -2.4,
+  /** Radius of the round cage. */
+  head: 0.18,
   /** Middle of the sweep and how far it turns each way (rad). 0 points at the right wall. */
   center: 0,
   sweep: 0.75,
@@ -115,6 +160,22 @@ export const SCORE = {
   comboStep: 0.5,
   maxCombo: 3,
   knock: 2,
+}
+
+/** The last item of a round lands in slow motion. */
+export const FINALE = {
+  /** Fraction of normal speed. */
+  pace: 0.22,
+  /** Starts this close to the bin: metres to the side, and above its rim. */
+  reach: 0.75,
+  height: 0.75,
+  /** Never slower than this for longer (seconds), for items that dance on the rim. */
+  maxSeconds: 1.6,
+  /** How quickly the pace changes. */
+  ease: 14,
+  /** Wait before the result (seconds), so the last hit can be enjoyed. Shorter after a miss. */
+  celebrate: 1.1,
+  sigh: 0.4,
 }
 
 export const HIT_HOLD = 0.3

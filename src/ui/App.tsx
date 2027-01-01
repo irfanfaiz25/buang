@@ -1,18 +1,22 @@
 import { Canvas } from '@react-three/fiber'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
-import { unlockSound } from '../game/sound'
 import { ChallengeIntro } from './ChallengeIntro'
 import { Hud } from './Hud'
+import { Logo } from './Logo'
 import { ResultPanel } from './ResultPanel'
+import { SoundButton } from './SoundButton'
+import { FirstPicture } from './scene/FirstPicture'
 import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
 import { useThrowGesture } from './useThrowGesture'
 
+const EXPOSURE = 1.5
 const debug = new URLSearchParams(location.search).has('debug')
 
-export function App({ game }: { game: Game }) {
+export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const view = useSyncExternalStore(game.subscribe, game.getView)
   const gesture = useThrowGesture(game)
   const link = useChallengeLink(game)
@@ -27,23 +31,29 @@ export function App({ game }: { game: Game }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [game])
 
-  const accept = () => {
-    unlockSound()
-    game.restart()
-  }
+  // The title shows until the first throw of the visit, then only between rounds.
+  const started = useRef(false)
+  if (view.phase !== 'ready') started.current = true
+  const title = view.screen !== 'play' || (!started.current && !link.invalid)
 
   return (
     <>
       <div className="stage" {...gesture} onContextMenu={(e) => e.preventDefault()}>
-        <Canvas shadows="percentage" dpr={[1, 2]} camera={{ fov: CAMERA.fov, near: 0.05, far: 20 }}>
+        <Canvas
+          dpr={[1, 2]}
+          gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: EXPOSURE }}
+          camera={{ fov: CAMERA.fov, near: 0.05, far: 20 }}
+        >
           <Scene game={game} />
+          <FirstPicture onReady={onReady} />
         </Canvas>
       </div>
+      {title && <Logo className={view.screen === 'play' ? '' : 'small'} />}
       {view.screen === 'intro' && view.rival && (
         <ChallengeIntro
           rival={view.rival}
           hasReplay={game.replay !== null}
-          onAccept={accept}
+          onAccept={() => game.restart()}
           onFreePlay={link.leave}
         />
       )}
@@ -57,6 +67,7 @@ export function App({ game }: { game: Game }) {
           createChallenge={(name) => game.createChallenge(name)}
         />
       )}
+      <SoundButton />
       {debug && <DebugInfo view={view} />}
     </>
   )

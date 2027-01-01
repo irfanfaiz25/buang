@@ -1,12 +1,14 @@
 import { cleanName, outcomeOf, toRecord, toShared, type Challenge, type Outcome } from './challenge'
-import { GESTURE, STEP, squeezeStage } from './config'
+import { FINALE, GESTURE, STEP, squeezeStage, type BinSpot } from './config'
+import { isFinale, nextPace } from './finale'
 import { readFlick, toThrow, type Flick, type Sample, type ThrowInput } from './gesture'
 import { newSeed } from './random'
 import { Replay, findBestThrow, landsHere } from './replay'
 import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
 import type { HitScore } from './scoring'
-import { sound } from './sound'
 import { loadBest, saveBest } from './storage'
+import { sound } from '../audio/sound'
+import { fanAngle } from './wind'
 
 /** The score to beat. */
 export interface Rival {
@@ -35,6 +37,13 @@ export interface Result {
   outcome?: Outcome
 }
 
+export interface LastHit {
+  /** Counts the hits of a round from 1. */
+  id: number
+  score: HitScore
+  spot: BinSpot
+}
+
 /** What the interface shows. Replaced, never edited, whenever something changes. */
 export interface View {
   screen: Screen
@@ -44,7 +53,7 @@ export interface View {
   score: number
   combo: number
   knocking: boolean
-  lastHit?: { id: number; score: HitScore }
+  lastHit?: LastHit
   lastThrow?: { flick: Flick; input: ThrowInput }
   result?: Result
 }
@@ -61,6 +70,8 @@ export class Game {
   drag = { x: 0, y: 0 }
   /** Fraction of a physics step not simulated yet, for smooth drawing. */
   alpha = 0
+  /** How fast time passes on screen: 1 is normal, less is slow motion. */
+  pace = 1
   replay: Replay | null = null
   round: Round
   view: View
@@ -71,6 +82,10 @@ export class Game {
   private bestThrow: ThrowRecord | null = null
   private samples: Sample[] = []
   private accumulator = 0
+  /** Real seconds of slow motion in this round. */
+  private slowFor = 0
+  /** Real seconds until the result appears. Null while the round still runs. */
+  private finishIn: number | null = null
   private listeners = new Set<() => void>()
 
   constructor(challenge: Challenge | null = null) {
@@ -122,6 +137,7 @@ export class Game {
   }
 
   private reset(screen: Screen) {
+    sound.endVisit()
     this.replay?.dispose()
     this.round.dispose()
     this.screen = screen
@@ -132,6 +148,9 @@ export class Game {
     this.holding = false
     this.accumulator = 0
     this.alpha = 0
+    this.pace = 1
+    this.slowFor = 0
+    this.finishIn = null
     this.view = this.freshView()
     this.notify()
   }
@@ -173,18 +192,28 @@ export class Game {
   frame(delta: number) {
     // After a pause (hidden tab), continue instead of catching up.
     const dt = Math.min(delta, 0.1)
-    this.accumulator += this.replay ? dt * REPLAY_SPEED : dt
+    this.setPace(dt)
+    this.accumulator += dt * (this.replay ? REPLAY_SPEED : this.pace)
     while (this.accumulator >= STEP) {
       this.accumulator -= STEP
       this.step()
     }
     this.alpha = this.accumulator / STEP
+    if (this.finishIn !== null && (this.finishIn -= dt) <= 0) this.finish()
+    sound.fan(fanAngle(this.sim.tick))
+  }
+
+  private setPace(dt: number) {
+    const slow = !this.replay && this.slowFor < FINALE.maxSeconds && isFinale(this.round)
+    if (slow) this.slowFor += dt
+    this.pace = nextPace(this.pace, slow, dt)
+    sound.pace(this.pace)
   }
 
   private step() {
     if (this.replay) {
       for (const event of this.replay.step()) {
-        if (event.type === 'impact') sound.impact(event.item.kind, event.surface, event.speed * 0.4)
+        if (event.type === 'impact') sound.impact(event.item.kind, event.surface, event.speed * 0.4, event.at)
       }
       return
     }
@@ -206,14 +235,14 @@ export class Game {
     const { round } = this
     switch (event.type) {
       case 'impact':
-        return sound.impact(event.kind, event.surface, event.speed)
+        return sound.impact(event.kind, event.surface, event.speed, event.at)
       case 'hit':
-        sound.hit()
+        sound.hit(round.streak, event.score.knock)
         vibrate(35)
         return this.update({
           score: round.score,
           combo: round.combo,
-          lastHit: { id: round.hits, score: event.score },
+          lastHit: { id: round.hits, score: event.score, spot: event.record.spot },
         })
       case 'miss':
         return this.update({ combo: round.combo })
@@ -227,7 +256,9 @@ export class Game {
         sound.timeUp()
         return this.update({ phase: round.phase })
       case 'done':
-        return this.finish()
+        // The rules are done with the round, the player not yet.
+        this.finishIn = this.lastThrowHit() ? FINALE.celebrate : FINALE.sigh
+        return
     }
   }
 
@@ -239,8 +270,14 @@ export class Game {
     this.update({ secondsLeft, knocking })
   }
 
+  private lastThrowHit() {
+    const { throws } = this.round
+    return throws[throws.length - 1]?.score !== undefined
+  }
+
   private finish() {
     const { round } = this
+    this.finishIn = null
     const newBest = round.score > this.best
     if (newBest) {
       this.best = round.score
@@ -249,6 +286,7 @@ export class Game {
     this.bestThrow = findBestThrow(round.throws)
     this.replay = this.bestThrow && new Replay(this.bestThrow)
     this.screen = 'result'
+    this.pace = 1
     this.update({
       screen: this.screen,
       phase: round.phase,

@@ -1,0 +1,14 @@
+-- One row per day in Jakarta. Columns are explained in worker/stats.ts.
+CREATE TABLE IF NOT EXISTS daily (
+  day TEXT PRIMARY KEY,
+  reports INTEGER NOT NULL DEFAULT 0,
+  visits INTEGER NOT NULL DEFAULT 0,
+  came_back INTEGER NOT NULL DEFAULT 0,
+  invited INTEGER NOT NULL DEFAULT 0,
+  loaded INTEGER NOT NULL DEFAULT 0,
+  load_seconds INTEGER NOT NULL DEFAULT 0,
+  failed INTEGER NOT NULL DEFAULT 0,
+  played INTEGER NOT NULL DEFAULT 0,
+  rounds INTEGER NOT NULL DEFAULT 0,
+  shares INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;

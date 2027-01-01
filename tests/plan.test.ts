@@ -16,6 +16,16 @@ it('depends only on the seed, not on the order it is read', () => {
   expect(list(createPlan(43).item)).not.toEqual(list(a.item))
 })
 
+it('opens every round with paper and keeps the mix fair', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const plan = createPlan(seed)
+    expect(plan.item(0)).toBe('paper')
+    for (let group = 0; group < 5; group++) {
+      expect(list((i) => plan.item(group * 4 + i), 4).sort()).toEqual(['bag', 'can', 'paper', 'paper'])
+    }
+  }
+})
+
 it('always moves the bin and finishes the knock before time is up', () => {
   for (let seed = 0; seed < 200; seed++) {
     const plan = createPlan(seed)

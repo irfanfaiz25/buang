@@ -1,13 +1,14 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { Mesh, Quaternion, Vector3, type Group } from 'three'
-import { HAND, clamp } from '../../game/config'
 import type { Game } from '../../game/game'
 import type { Item } from '../../game/sim'
-import { itemGeometry, itemMaterials, itemScale } from '../item-shapes'
+import { useAssets } from '../assets'
+import { itemLook } from '../item-shapes'
 
 /** Thrown items. Meshes are managed by hand so throwing never re-renders React. */
 export function ThrownItems({ game }: { game: Game }) {
+  const assets = useAssets()
   const group = useRef<Group>(null)
   const meshes = useMemo(() => new Map<Item, Mesh>(), [])
   const position = useMemo(() => new Vector3(), [])
@@ -20,10 +21,9 @@ export function ThrownItems({ game }: { game: Game }) {
     for (const item of items) {
       let mesh = meshes.get(item)
       if (!mesh) {
-        const { squeeze } = item.input
-        mesh = new Mesh(itemGeometry(item.kind, squeeze), itemMaterials[item.kind])
-        mesh.scale.setScalar(itemScale(item.kind, squeeze))
-        mesh.castShadow = true
+        const { geometry, material, scale } = itemLook(assets, item.kind, item.input.squeeze)
+        mesh = new Mesh(geometry, material)
+        mesh.scale.setScalar(scale)
         meshes.set(item, mesh)
         group.current.add(mesh)
       }
@@ -41,30 +41,4 @@ export function ThrownItems({ game }: { game: Game }) {
     }
   })
   return <group ref={group} />
-}
-
-export function HeldItem({ game }: { game: Game }) {
-  const ref = useRef<Mesh>(null)
-  useFrame(({ clock }) => {
-    const mesh = ref.current
-    if (!mesh) return
-    const { round, squeeze, holding, drag } = game
-    mesh.visible = game.view.screen === 'play' && (round.phase === 'ready' || round.phase === 'playing')
-    if (!mesh.visible) return
-    const kind = round.item
-    const shake = holding && squeeze < 1 ? Math.sin(clock.elapsedTime * 55) * 0.0025 : 0
-    const follow = holding ? 0.0004 : 0
-    mesh.position.set(
-      HAND.x + shake + clamp(drag.x * follow, -0.08, 0.08),
-      // The next item rises into view while the cooldown runs.
-      HAND.y - round.cooldown * 0.3 - clamp(drag.y * follow, -0.05, 0.05),
-      HAND.z,
-    )
-    mesh.geometry = itemGeometry(kind, squeeze)
-    mesh.material = itemMaterials[kind]
-    mesh.scale.setScalar(itemScale(kind, squeeze))
-    if (kind === 'paper') mesh.rotation.set(0.4 + squeeze * 1.5, 0.6 + squeeze * 2, 0)
-    else mesh.rotation.set(0.25, 0.4, kind === 'can' ? 0.15 : 0)
-  })
-  return <mesh ref={ref} />
 }

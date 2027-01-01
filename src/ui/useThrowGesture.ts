@@ -1,7 +1,6 @@
 import { useRef, type PointerEvent } from 'react'
 import type { Game } from '../game/game'
 import type { Sample } from '../game/gesture'
-import { unlockSound } from '../game/sound'
 
 const toSample = (e: { timeStamp: number; clientX: number; clientY: number }): Sample => ({
   t: e.timeStamp,
@@ -23,7 +22,6 @@ export function useThrowGesture(game: Game) {
   return {
     onPointerDown(e: PointerEvent<HTMLElement>) {
       if (active.current !== null || e.button !== 0) return
-      unlockSound()
       active.current = e.pointerId
       e.currentTarget.setPointerCapture(e.pointerId)
       game.press(toSample(e))

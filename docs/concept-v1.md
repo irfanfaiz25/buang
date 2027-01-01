@@ -1,6 +1,6 @@
 # Buang! - Version 1 Concept
 
-Status: steps 1 to 3 are built. All numbers are starting values to tune in playtests; `src/game/config.ts` holds the current ones.
+Status: steps 1 to 3 are built, and step 4 has the room, bin, paper, furniture, props, fan and a first version of the hand. All numbers are starting values to tune in playtests; `src/game/config.ts` holds the current ones.
 
 ## 1. Goal
 
@@ -77,7 +77,7 @@ throw score = (base + bounce bonus + clean bonus) x distance x combo x event
 
 | Part | Value |
 |---|---|
-| Bounce bonus | +50 per surface hit before the bin (walls, ceiling, floor or fan), up to 3 |
+| Bounce bonus | +50 per surface hit before the bin (walls, ceiling, floor, furniture or fan), up to 3 |
 | Clean bonus | +50 when the item goes in without touching the rim; cannot combine with bounce |
 | Distance | near x1, middle x1.25, far x1.5 |
 | Combo | x1, then +0.5 per consecutive hit, up to x3 |
@@ -111,7 +111,7 @@ Accepted limits:
 
 ## 9. Look, sound and feel
 
-- Realistic materials and warm late-afternoon light, with slightly exaggerated movement.
+- Realistic materials and warm late-afternoon light, with slightly exaggerated movement. The room has two-tone painted walls, ceramic tiles, and a nako window with teralis.
 - Sound carries much of the realism: paper crunch, can clink, bag rustle, distinct bin hits, fan hum, distant street.
 - Near the rim, time slows briefly for the last throw of the round only, so the pace stays fast.
 - Phone vibration on a hit where the browser supports it.
@@ -125,7 +125,7 @@ Accepted limits:
 | 3D | React Three Fiber (Three.js) |
 | Physics | Rapier, fixed 60 Hz step |
 | State | Zustand |
-| Sound | Howler.js |
+| Sound | Web Audio, without a library |
 | Models | GLB with compressed meshes and textures |
 | Hosting | Cloudflare Workers, static files only |
 
@@ -142,7 +142,7 @@ Accepted limits:
 | Draw calls | Under 100 |
 | Triangles in view | Under 150,000 |
 
-Use baked lighting and one simple moving shadow. If the frame rate drops, reduce resolution first, then turn off effects and shadow. Test inside the WhatsApp, Instagram and TikTok in-app browsers, since shared links often open there.
+All light is baked, and moving items get soft shadow spots instead of real shadows. If the frame rate drops, reduce resolution first, then turn off effects. Test inside the WhatsApp, Instagram and TikTok in-app browsers, since shared links often open there.
 
 ## 12. Assets
 

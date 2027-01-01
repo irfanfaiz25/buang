@@ -26,7 +26,7 @@ export interface ThrowRecord {
 }
 
 export type RoundEvent =
-  | { type: 'impact'; kind: ItemKind; surface: Surface; speed: number }
+  | { type: 'impact'; kind: ItemKind; surface: Surface; speed: number; at: { x: number; z: number } }
   | { type: 'hit'; record: ThrowRecord; score: HitScore }
   | { type: 'miss' }
   | { type: 'binMoved' }
@@ -106,7 +106,8 @@ export class Round {
 
     for (const event of this.sim.step()) {
       if (event.type === 'impact') {
-        events.push({ type: 'impact', kind: event.item.kind, surface: event.surface, speed: event.speed })
+        const { x, z } = event.at
+        events.push({ type: 'impact', kind: event.item.kind, surface: event.surface, speed: event.speed, at: { x, z } })
       } else if (event.type === 'hit') {
         events.push(this.onHit(event.item))
       } else {

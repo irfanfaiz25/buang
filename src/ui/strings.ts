@@ -6,12 +6,14 @@ export const formatNumber = (value: number) => number.format(value)
 /** All player-facing text. */
 export const strings = {
   hint: 'Tahan untuk meremas, sentil ke atas untuk melempar',
-  loading: 'Menyiapkan kamar…',
-  failed: 'Game tidak bisa dibuka di browser ini. Coba muat ulang, atau buka di Chrome atau Safari.',
+  preparing: 'Menata kamar…',
+  slow: 'Internetmu sedang lambat. Sebentar ya, unduhannya tetap jalan.',
+  failed: 'Game gagal dibuka. Cek internetmu lalu coba lagi, atau buka di Chrome atau Safari.',
   score: 'Skor',
   seconds: 'Detik',
   combo: 'Combo',
-  knock: 'Ibu kos mengetuk! Skor x2',
+  knock: 'Ibu kos mengetuk! Skor ×2',
+  knockBonus: 'Ibu kos ×2',
   timeUp: 'Waktu habis!',
   bounce: 'Pantulan',
   clean: 'Masuk bersih',
@@ -31,6 +33,8 @@ export const strings = {
   accept: 'Terima tantangan',
   freePlay: 'Main biasa',
   retry: 'Coba lagi',
+  mute: 'Matikan suara',
+  unmute: 'Nyalakan suara',
   invalidLink: 'Link tantangan ini tidak lengkap atau sudah tidak berlaku. Kamu tetap bisa main biasa.',
   outcome: (outcome: Outcome, name: string) =>
     ({ win: 'Kamu menang!', lose: `${name} masih unggul`, tie: 'Seri!' })[outcome],

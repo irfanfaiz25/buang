@@ -1,9 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Static files only: no Worker code, database or other Cloudflare resource.
   "name": "buang",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-17",
-  "assets": { "directory": "./dist" },
+  "assets": {
+    "directory": "./dist",
+    // Only this path runs the script. Without the 404 page, every wrong address would run it too.
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+  // Used by this game only. See stats/README.md.
+  "d1_databases": [{ "binding": "DB", "database_name": "buang-stats", "database_id": "bdfa2494-7c15-474f-8067-ef7eeee9ff88" }],
+  // Per visitor address and minute. Roomy, because phones on one mobile network share addresses.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }],
   "workers_dev": true,
   "preview_urls": false
 }

@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- The picture chat apps show with a link, see art/README.md. Everything that matters stays in the middle square: some apps cut the sides off. -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Display; src: url('../../src/assets/display.woff2'); }
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; background: url('scene.jpg') center / cover; }
+  body::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#24211c66, #24211c00 55%); }
+  img { position: absolute; left: 50%; top: 26px; width: 600px; transform: translateX(-50%) rotate(-3deg); }
+  p {
+    position: absolute; left: 566px; top: 246px; margin: 0; padding: 10px 24px 12px; border-radius: 16px; transform: rotate(-5deg);
+    background: #c43d2c; color: #fffdf8; font: 44px/1 Display; box-shadow: 0 5px 0 #24211c;
+  }
+</style>
+<img src="../../public/logo.svg" alt="" />
+<p>Masuk nggak?</p>

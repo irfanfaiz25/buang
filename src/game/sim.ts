@@ -6,9 +6,10 @@ import {
 } from './config'
 import { airAcceleration, assist, launchVelocity } from './flight'
 import type { ThrowInput } from './gesture'
+import { furnitureParts } from './furniture'
 import { windAt, type Vec } from './wind'
 
-export type Surface = 'floor' | 'wall' | 'bin'
+export type Surface = 'floor' | 'wall' | 'bin' | 'soft' | 'furniture'
 
 /** An item that has been thrown. */
 export interface Item {
@@ -16,7 +17,7 @@ export interface Item {
   readonly input: ThrowInput
   readonly body: RAPIER.RigidBody
   state: 'flying' | 'hit' | 'missed'
-  /** Floor and wall contacts before the bin. */
+  /** Contacts with anything else before the bin. */
   bounces: number
   touchedRim: boolean
   /** Previous pose, for smooth drawing between physics steps. */
@@ -25,14 +26,14 @@ export interface Item {
   age: number
   /** Seconds inside the bin without leaving it. */
   inside: number
-  /** Seconds since it first touched the floor, or -1. */
+  /** Seconds since it first came down on the floor or on furniture, or -1. */
   grounded: number
   speed: number
   lastBounce: number
 }
 
 export type SimEvent =
-  | { type: 'impact'; item: Item; surface: Surface; speed: number }
+  | { type: 'impact'; item: Item; surface: Surface; speed: number; at: Vec }
   | { type: 'hit'; item: Item }
   | { type: 'miss'; item: Item }
 
@@ -41,6 +42,12 @@ export interface SimOptions {
   /** Tick to start from; decides where the fan points. */
   tick?: number
   fan?: boolean
+}
+
+/** What an item can touch. Items can come to rest on it when it has a top. */
+interface Contact {
+  surface: Surface
+  top?: number
 }
 
 const MAX_IN_BIN = 6
@@ -61,7 +68,7 @@ export class Sim {
   private readonly fan: boolean
   private readonly world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
   private readonly queue = new RAPIER.EventQueue(true)
-  private readonly surfaces = new Map<number, Surface>()
+  private readonly surfaces = new Map<number, Contact>()
   private readonly byCollider = new Map<number, Item>()
   private readonly bin: RAPIER.RigidBody
 
@@ -71,6 +78,7 @@ export class Sim {
     this.fan = fan
     this.binSpot = spot
     this.buildRoom()
+    this.buildFurniture()
     if (fan) this.buildFan()
     this.bin = this.buildBin()
     this.placeBin()
@@ -143,8 +151,8 @@ export class Sim {
     this.tick++
     this.queue.drainCollisionEvents((h1, h2, started) => {
       const item = this.byCollider.get(h1) ?? this.byCollider.get(h2)
-      const surface = this.surfaces.get(h1) ?? this.surfaces.get(h2)
-      if (started && item && surface) this.touch(item, surface, events)
+      const contact = this.surfaces.get(h1) ?? this.surfaces.get(h2)
+      if (started && item && contact) this.touch(item, contact, events)
     })
     for (const item of this.items) this.judge(item, events)
     this.trim('hit', MAX_IN_BIN)
@@ -179,9 +187,9 @@ export class Sim {
     body.setLinvel({ x: v.x + a.x * STEP, y: v.y + a.y * STEP, z: v.z + a.z * STEP }, false)
   }
 
-  private touch(item: Item, surface: Surface, events: SimEvent[]) {
+  private touch(item: Item, { surface, top }: Contact, events: SimEvent[]) {
     if (item.speed > 0.4) {
-      events.push({ type: 'impact', item, surface, speed: item.speed })
+      events.push({ type: 'impact', item, surface, speed: item.speed, at: { ...item.prev } })
       const newBounce = item.lastBounce < 0 || item.age - item.lastBounce > BOUNCE_GAP
       if (surface !== 'bin' && !item.touchedRim && item.inside === 0 && newBounce) {
         item.bounces++
@@ -190,7 +198,7 @@ export class Sim {
     }
     // The inner wall is part of a clean hit; the rim and the outside are not.
     if (surface === 'bin' && !this.isInside(item)) item.touchedRim = true
-    if (surface === 'floor' && item.grounded < 0) {
+    if (top !== undefined && item.grounded < 0 && item.body.translation().y > top) {
       item.grounded = 0
       item.body.setAngularDamping(ITEMS[item.kind].rollDamping)
     }
@@ -232,8 +240,8 @@ export class Sim {
     this.bin.setTranslation({ x, y: 0, z }, true)
   }
 
-  private addSurface(surface: Surface, desc: RAPIER.ColliderDesc, body?: RAPIER.RigidBody) {
-    this.surfaces.set(this.world.createCollider(desc, body).handle, surface)
+  private addSurface(contact: Contact, desc: RAPIER.ColliderDesc, body?: RAPIER.RigidBody) {
+    this.surfaces.set(this.world.createCollider(desc, body).handle, contact)
   }
 
   private buildRoom() {
@@ -243,7 +251,7 @@ export class Sim {
     const t = 0.1
     const box = (surface: Surface, hx: number, hy: number, hz: number, x: number, y: number, z: number) =>
       this.addSurface(
-        surface,
+        { surface, top: surface === 'floor' ? 0 : undefined },
         RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(0.8).setRestitution(0.3),
       )
     box('floor', w + t, t, depth + t, 0, -t, midZ)
@@ -254,10 +262,26 @@ export class Sim {
     box('wall', w, h / 2, t, 0, h / 2, front + t)
   }
 
+  private buildFurniture() {
+    for (const { surface, x, y, z } of furnitureParts) {
+      const half = [x, y, z].map(([from, to]) => (to - from) / 2)
+      const middle = [x, y, z].map(([from, to]) => (from + to) / 2)
+      const desc = RAPIER.ColliderDesc.cuboid(half[0], half[1], half[2])
+        .setTranslation(middle[0], middle[1], middle[2])
+        .setFriction(0.8)
+        .setRestitution(0.3)
+      // Cloth swallows the bounce of whatever hits it, even a can.
+      if (surface === 'soft') {
+        desc.setFriction(1).setRestitution(0.05).setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min)
+      }
+      this.addSurface({ surface, top: y[1] }, desc)
+    }
+  }
+
   private buildFan() {
-    const { x, y, z } = FAN
-    this.addSurface('wall', RAPIER.ColliderDesc.cylinder(y / 2, 0.02).setTranslation(x, y / 2, z))
-    this.addSurface('wall', RAPIER.ColliderDesc.ball(0.18).setTranslation(x, y, z))
+    const { x, y, z, head } = FAN
+    this.addSurface({ surface: 'wall' }, RAPIER.ColliderDesc.cylinder(y / 2, 0.02).setTranslation(x, y / 2, z))
+    this.addSurface({ surface: 'wall' }, RAPIER.ColliderDesc.ball(head).setTranslation(x, y, z))
   }
 
   /** An open bucket: a ring of tilted panels plus a base. */
@@ -267,7 +291,7 @@ export class Sim {
     const radius = (topRadius + bottomRadius) / 2
     const tilt = Math.atan2(topRadius - bottomRadius, height)
     const halfPanel = topRadius * Math.tan(Math.PI / BIN_SIDES)
-    const add = (desc: RAPIER.ColliderDesc) => this.addSurface('bin', desc.setFriction(0.6).setRestitution(0.2), body)
+    const add = (desc: RAPIER.ColliderDesc) => this.addSurface({ surface: 'bin' }, desc.setFriction(0.6).setRestitution(0.2), body)
     for (let i = 0; i < BIN_SIDES; i++) {
       const angle = (i / BIN_SIDES) * Math.PI * 2
       const q = new Quaternion().setFromEuler(new Euler(tilt, angle, 0, 'YXZ'))
