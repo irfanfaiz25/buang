@@ -1,4 +1,5 @@
 import { cleanName, outcomeOf, toRecord, toShared, type Challenge, type Outcome } from './challenge'
+import { dailyRound, finishTry, marksOf, recordFor, startTry, triesLeft, type DailyRecord, type DailyRound } from './daily'
 import { FINALE, GESTURE, STEP, squeezeStage, type BinSpot } from './config'
 import { Film } from './film'
 import { isFinale, nextPace } from './finale'
@@ -7,7 +8,7 @@ import { newSeed } from './random'
 import { Replay, findBestThrow, landsHere } from './replay'
 import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
 import { streakOf, type HitScore } from './scoring'
-import { loadBest, saveBest } from './storage'
+import { loadBest, loadDaily, saveBest, saveDaily } from './storage'
 import { sound } from '../audio/sound'
 import type { VisitPhase } from './visit'
 import { fanAngle } from './wind'
@@ -21,10 +22,11 @@ export interface Rival {
 
 /**
  * intro: a friend's challenge, before accepting it
+ * daily: today's round, before starting a try or when none is left
  * play: a round, from waiting for the first throw to the last item landing
  * result: the final score
  */
-export type Screen = 'intro' | 'play' | 'result'
+export type Screen = 'intro' | 'daily' | 'play' | 'result'
 
 export interface Result {
   score: number
@@ -37,6 +39,16 @@ export interface Result {
   replayed?: HitScore
   /** Against the rival. Missing without a challenge. */
   outcome?: Outcome
+  /** Better than the earlier tries of today. */
+  improved?: boolean
+}
+
+/** Where the player is in today's challenge. */
+export interface DailyView extends DailyRecord {
+  number: number
+  /** The try being played, or the next one. */
+  attempt: number
+  left: number
 }
 
 export interface LastHit {
@@ -50,6 +62,8 @@ export interface LastHit {
 export interface View {
   screen: Screen
   rival?: Rival
+  /** Missing outside the daily challenge. */
+  daily?: DailyView
   phase: Phase
   secondsLeft: number
   score: number
@@ -83,6 +97,7 @@ export class Game {
   view: View
 
   private challenge: Challenge | null
+  private daily: DailyRound | null = null
   private screen: Screen
   private best = loadBest()
   private bestThrow: ThrowRecord | null = null
@@ -116,18 +131,41 @@ export class Game {
   /** Shows a friend's challenge, or starts a normal game with null. */
   open(challenge: Challenge | null) {
     this.challenge = challenge
+    this.daily = null
     this.reset(challenge ? 'intro' : 'play')
+  }
+
+  /** Shows today's challenge. */
+  openDaily() {
+    this.challenge = null
+    this.daily = dailyRound(Date.now())
+    this.reset('daily')
+  }
+
+  /** Today's challenge as it stands on this device. */
+  today(): DailyView {
+    return dailyView(dailyRound(Date.now()))
+  }
+
+  /** False when the day is over or the tries are used up, also in another tab. */
+  private canTry({ day }: DailyRound) {
+    const today = this.today()
+    return today.day === day && today.left > 0
   }
 
   /** Starts a new round: the same one again during a challenge, otherwise a fresh one. */
   restart() {
+    if (this.daily && !this.canTry(this.daily)) return this.openDaily()
     this.reset('play')
   }
 
-  /** The finished round as a challenge for a friend. Null when there is nothing to beat. */
+  /**
+   * The finished round as a challenge for a friend. Null when there is nothing to beat, and for
+   * the daily round: its link would allow practising it without end.
+   */
   createChallenge(name: string): Challenge | null {
     const { seed, score, phase } = this.round
-    if (phase !== 'done' || score === 0) return null
+    if (this.daily || phase !== 'done' || score === 0) return null
     return { seed, score, name: cleanName(name), best: this.bestThrow && toShared(this.bestThrow) }
   }
 
@@ -151,7 +189,7 @@ export class Game {
   }
 
   private newRound() {
-    return new Round(this.challenge?.seed ?? newSeed())
+    return new Round(this.challenge?.seed ?? this.daily?.seed ?? newSeed())
   }
 
   /** The friend's best throw, for the intro. Skipped if it would not go in on this device. */
@@ -184,6 +222,7 @@ export class Game {
 
   press(sample: Sample) {
     if (this.screen !== 'play' || !this.round.canThrow) return
+    if (this.daily && this.round.phase === 'ready' && !this.canTry(this.daily)) return this.openDaily()
     this.holding = true
     this.samples = [sample]
     this.drag = { x: 0, y: 0 }
@@ -204,10 +243,12 @@ export class Game {
     this.holding = false
     const flick = readFlick(this.samples)
     if (!flick) return
+    const first = this.round.phase === 'ready'
     const record = this.round.throwItem(toThrow(flick, this.squeeze, 0))
     if (!record) return
     this.squeeze = 0
     sound.throw()
+    if (first && this.daily) this.saveTry(startTry(recordFor(this.daily.day, loadDaily())))
     this.update({ phase: this.round.phase, lastThrow: { flick, input: record.input } })
   }
 
@@ -329,6 +370,7 @@ export class Game {
     }
     this.bestThrow = findBestThrow(round.throws)
     this.replay = this.bestThrow && new Replay(this.bestThrow)
+    const improved = this.finishDaily()
     this.screen = 'result'
     this.pace = 1
     this.update({
@@ -343,14 +385,36 @@ export class Game {
         bestStreak: round.bestStreak,
         replayed: this.bestThrow?.score,
         outcome: this.challenge ? outcomeOf(round.score, this.challenge.score) : undefined,
+        improved,
       },
     })
+  }
+
+  private saveTry(record: DailyRecord) {
+    if (!this.daily) return
+    saveDaily(record)
+    this.view = { ...this.view, daily: dailyView(this.daily, record, true) }
+  }
+
+  /** Says if this try is better than the earlier ones of the day. */
+  private finishDaily(): boolean {
+    const before = this.view.daily
+    if (!this.daily || !before) return false
+    const saved = loadDaily()
+    // Another tab can have started the next day already. Then this round no longer counts.
+    if (saved && saved.day !== this.daily.day) return false
+    const { day, used, best, marks, streak } = saved ?? before
+    const record = { day, used, best, marks, streak }
+    const after = finishTry(record, this.round.score, marksOf(this.round.throws))
+    this.saveTry(after)
+    return best !== null && after !== record
   }
 
   private freshView(): View {
     const { phase, secondsLeft, score, combo, visit } = this.round
     const rival = this.challenge ? { name: this.challenge.name, score: this.challenge.score } : undefined
-    return { screen: this.screen, rival, phase, secondsLeft, score, combo, visit }
+    const daily = this.daily ? dailyView(this.daily) : undefined
+    return { screen: this.screen, rival, daily, phase, secondsLeft, score, combo, visit }
   }
 
   private update(change: Partial<View>) {
@@ -361,4 +425,9 @@ export class Game {
   private notify() {
     this.listeners.forEach((listener) => listener())
   }
+}
+
+/** started: the try being played is one of those already used. */
+function dailyView({ day, number }: DailyRound, record = recordFor(day, loadDaily()), started = false): DailyView {
+  return { ...record, number, attempt: record.used + (started ? 0 : 1), left: triesLeft(record) }
 }

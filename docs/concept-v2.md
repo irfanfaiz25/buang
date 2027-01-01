@@ -69,6 +69,14 @@ Recording and sharing were tried on a real phone before this was built.
 
 Everybody gets the same round each day, which makes scores comparable. The leaderboard belongs to that round.
 
+### Built so far: the daily round without a server
+
+- `src/game/daily.ts` has the rules. The round changes at midnight in Jakarta. The first throw uses up a try, leaving halfway does not give it back, and a round counts for the day it started.
+- Each device remembers only its last day: tries used, best score, how each throw went, and days in a row.
+- The shared text shows hits, misses and throws the ibu kos saw, not what the round contains. Its link, `#harian`, opens today's round.
+- The daily round cannot be sent as a friend's challenge: that link would allow endless practice.
+- **Not ready for the public:** the seed follows from the day's number, so anyone can work out tomorrow's round. The server will hand out secret ones. Set `FIRST_DAY` at release.
+
 ### The hard part is cheating
 
 A score sent by the browser can be made up. The game can prevent that, because a round is fully decided by its seed and throws: the player sends the throws, and the same code plays the round again and calculates the score.

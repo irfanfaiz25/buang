@@ -4,7 +4,7 @@ import { formatNumber, strings } from './strings'
 import { useCountUp } from './useCountUp'
 
 export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean }) {
-  const { rival, phase, secondsLeft, score, combo, visit, lastHit } = view
+  const { rival, daily, phase, secondsLeft, score, combo, visit, lastHit } = view
   const shownScore = useCountUp(score, 0.45)
   // The animation runs again whenever its name changes.
   const beat = lastHit ? (lastHit.id % 2 ? 'beat odd' : 'beat even') : ''
@@ -14,6 +14,13 @@ export function Hud({ view, invalidLink }: { view: View; invalidLink: boolean })
         <div>
           <strong className={beat}>{formatNumber(shownScore)}</strong>
           <span>{strings.score}</span>
+          {daily && <span>{strings.daily.attemptShort(daily.number, daily.attempt)}</span>}
+          {/* The best of the earlier tries, once there is something to beat. */}
+          {daily && !!daily.best && (
+            <span className={score > daily.best ? 'target passed' : 'target'}>
+              {strings.target} {formatNumber(daily.best)}
+            </span>
+          )}
           {rival && (
             <span className={score > rival.score ? 'target passed' : 'target'}>
               {strings.target} {formatNumber(rival.score)}

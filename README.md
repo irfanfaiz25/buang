@@ -45,12 +45,14 @@ Challenge links point at the address they were sent from. The first address, bua
 | `src/game/replay.ts` | Finds the best throw and plays it again |
 | `src/game/challenge.ts` | What a challenge contains, name cleaning, who won |
 | `src/game/challenge-link.ts`, `base32.ts` | Turns a challenge into a link and safely back |
-| `src/game/storage.ts` | Best score and nickname on this device |
+| `src/game/daily.ts` | The round of the day, its three tries, days in a row. `FIRST_DAY` is the day of number 1 |
+| `src/game/storage.ts` | Best score, nickname and today's tries on this device |
 | `src/game/game.ts` | Connects all of the above to input, sound and the interface |
 | `src/ui/` | 3D scene, interface and player-facing text |
 | `src/main.ts`, `src/boot/` | Small first script: downloads everything and shows progress on the loading screen in `index.html` |
 | `src/game-start.tsx` | Starts the game once everything has arrived |
 | `src/ui/assets.ts` | Unpacks the downloaded models and textures |
+| `src/ui/DailyPanels.tsx` | What the daily challenge looks like: button, start, result, sharing |
 | `src/ui/scene/Opening.ts` | The two hands at the start of a round. Only a picture: a throw ends it at once |
 | `src/game/finale.ts` | When the last item gets slow motion. Only slows what is drawn, never the physics steps |
 | `src/ui/scene/HitBurst.tsx`, `src/ui/HitPopup.tsx` | What a hit looks like |

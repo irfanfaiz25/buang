@@ -107,9 +107,14 @@ function checksum(bytes: Uint8Array): number {
 export const challengeUrl = (challenge: Challenge, page: { origin: string; pathname: string }) =>
   page.origin + page.pathname + PREFIX + encodeChallenge(challenge)
 
-export type LinkContent = { type: 'none' } | { type: 'invalid' } | { type: 'challenge'; challenge: Challenge }
+/** Opens today's round, whatever day the link was sent. */
+const DAILY_HASH = '#harian'
+export const dailyUrl = (page: { origin: string; pathname: string }) => page.origin + page.pathname + DAILY_HASH
+
+export type LinkContent = { type: 'none' } | { type: 'daily' } | { type: 'invalid' } | { type: 'challenge'; challenge: Challenge }
 
 export function readHash(hash: string): LinkContent {
+  if (hash === DAILY_HASH) return { type: 'daily' }
   if (!hash.startsWith(PREFIX)) return { type: 'none' }
   const challenge = decodeChallenge(hash.slice(PREFIX.length))
   return challenge ? { type: 'challenge', challenge } : { type: 'invalid' }

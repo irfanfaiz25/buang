@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Challenge } from '../game/challenge'
 import type { Result, Rival } from '../game/game'
 import { ShareChallenge } from './ShareChallenge'
@@ -13,17 +14,19 @@ interface Props {
   /** Makes a video of the best throw. Missing when this browser cannot. */
   onVideo?: () => void
   videoProblem?: string
+  /** The way to today's challenge, in a normal game. */
+  daily: ReactNode
 }
 
-export function ResultPanel({ result, rival, onAgain, onFreePlay, createChallenge, onVideo, videoProblem }: Props) {
-  const { score, outcome, replayed } = result
+export function ResultPanel({ result, rival, onAgain, onFreePlay, createChallenge, onVideo, videoProblem, daily }: Props) {
+  const { score, outcome } = result
   const again = (
     <>
       <div className="row">
         <button className={rival ? '' : 'primary'} onClick={onAgain}>
           {rival ? strings.retry : strings.again}
         </button>
-        {replayed && onVideo && <button onClick={onVideo}>{strings.makeVideo}</button>}
+        {onVideo && <button onClick={onVideo}>{strings.makeVideo}</button>}
       </div>
       {videoProblem && <p role="alert">{videoProblem}</p>}
     </>
@@ -37,30 +40,23 @@ export function ResultPanel({ result, rival, onAgain, onFreePlay, createChalleng
     />
   )
   return (
-    <>
-      {replayed && (
-        <div className="banner">
-          <span>
-            {strings.replay}: +{formatNumber(replayed.points)}
-          </span>
-        </div>
+    <section className="panel" aria-labelledby="result-title">
+      {rival && outcome ? (
+        <Versus score={score} rival={rival} title={strings.outcome(outcome, rival.name || strings.friend)} />
+      ) : (
+        <Solo result={result} />
       )}
-      <section className="panel" aria-labelledby="result-title">
-        {rival && outcome ? (
-          <Versus score={score} rival={rival} title={strings.outcome(outcome, rival.name || strings.friend)} />
-        ) : (
-          <Solo result={result} />
-        )}
-        {/* The most useful action comes first. */}
-        {rival ? share : again}
-        {rival ? again : share}
-        {rival && (
-          <button className="quiet" onClick={onFreePlay}>
-            {strings.freePlay}
-          </button>
-        )}
-      </section>
-    </>
+      {/* The most useful action comes first. */}
+      {rival ? share : again}
+      {rival ? again : share}
+      {rival ? (
+        <button className="quiet" onClick={onFreePlay}>
+          {strings.freePlay}
+        </button>
+      ) : (
+        daily
+      )}
+    </section>
   )
 }
 
