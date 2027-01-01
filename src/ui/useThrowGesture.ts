@@ -1,7 +1,7 @@
 import { useRef, type PointerEvent } from 'react'
 import type { Game } from '../game/game'
 import type { Sample } from '../game/gesture'
-import { unlockSound } from '../game/sound'
+import { unlockSound } from '../audio/sound'
 
 const toSample = (e: { timeStamp: number; clientX: number; clientY: number }): Sample => ({
   t: e.timeStamp,

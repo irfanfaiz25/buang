@@ -1,0 +1,87 @@
+import { ROOM, clamp, type ItemKind } from '../game/config'
+import { loadMuted, saveMuted } from '../game/storage'
+import type { Surface } from '../game/sim'
+import { mixer, type ClipName } from './mixer'
+
+/** What everything in the game sounds like. mixer.ts does the playing. */
+
+const LEVELS = { street: 0.22, fan: [0.08, 0.25] } as const
+/** Direction from the fan to the player (rad), and where it stands. */
+const FAN_TO_PLAYER = 1.06
+const FAN_PAN = -0.45
+
+/** What is heard besides the item itself. The mattress swallows the item's own sound. */
+const SURFACES: Record<Surface, { clip?: ClipName; volume: number; rate: number; item: number }> = {
+  floor: { volume: 0, rate: 1, item: 1 },
+  wall: { clip: 'wood', volume: 0.35, rate: 0.7, item: 0.6 },
+  furniture: { clip: 'wood', volume: 0.7, rate: 1, item: 0.7 },
+  soft: { clip: 'soft', volume: 0.9, rate: 1, item: 0.15 },
+  bin: { clip: 'bin', volume: 0.7, rate: 1.05, item: 0.8 },
+}
+/** How hard each item hits. */
+const WEIGHT: Record<ItemKind, number> = { paper: 0.8, can: 1.2, bag: 1.1 }
+
+/** Notes for a growing streak, in a scale without wrong notes. */
+const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319]
+
+export const loadSounds = () => mixer.load()
+
+let muted = loadMuted()
+mixer.mute(muted)
+const listeners = new Set<() => void>()
+
+export const isMuted = () => muted
+export function setMuted(value: boolean) {
+  muted = value
+  mixer.mute(value)
+  saveMuted(value)
+  listeners.forEach((listener) => listener())
+}
+export function onMuteChange(listener: () => void) {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+/** Call from a touch or click: browsers keep audio off until then. */
+export function unlockSound() {
+  mixer.unlock()
+  mixer.setLoop('street', LEVELS.street, 0.35)
+}
+
+/** 0 to 1: how loud something is for its speed (m/s) and distance from the player (m). */
+export const loudness = (speed: number, distance: number) => clamp(speed / 5, 0, 1) / (1 + 0.08 * distance)
+
+export const sound = {
+  squeeze: (kind: ItemKind) => mixer.play(`squeeze-${kind}`, { volume: kind === 'can' ? 0.6 : 0.55 }),
+  throw: () => mixer.play('throw', { volume: 0.45 }),
+  impact(kind: ItemKind, surface: Surface, speed: number, at: { x: number; z: number }) {
+    const force = loudness(speed, Math.hypot(at.x, at.z)) * WEIGHT[kind]
+    const pan = clamp(at.x / ROOM.halfWidth, -1, 1) * 0.6
+    const { clip, volume, rate, item } = SURFACES[surface]
+    mixer.play(`land-${kind}`, { volume: force * item, pan })
+    if (clip) mixer.play(clip, { volume: force * volume, rate, pan })
+  },
+  /** streak counts from 1. */
+  hit(streak: number) {
+    mixer.play('bin', { volume: 0.6 })
+    const note = NOTES[clamp(streak - 1, 0, NOTES.length - 1)]
+    mixer.note(note, { volume: 0.16, delay: 0.05 })
+    mixer.note(note * 1.5, { volume: 0.12, delay: 0.14 })
+  },
+  binMoved: () => mixer.play('bin-move', { volume: 0.5, rate: 0.9 }),
+  knock() {
+    // The door is behind the bin, a little to the left. Twice: the ibu kos is not patient.
+    mixer.play('knock', { volume: 1.2, pan: -0.25 })
+    mixer.play('knock', { volume: 1.4, pan: -0.25, delay: 1.1 })
+  },
+  tick: () => mixer.note(1320, { volume: 0.08, seconds: 0.08 }),
+  timeUp() {
+    mixer.note(784, { volume: 0.2, seconds: 0.7 })
+    mixer.note(523, { volume: 0.22, seconds: 1.1, delay: 0.22 })
+  },
+  /** Louder when it blows this way. angle as in fanAngle. */
+  fan(angle: number) {
+    const facing = (1 + Math.cos(angle - FAN_TO_PLAYER)) / 2
+    mixer.setLoop('fan', LEVELS.fan[0] + (LEVELS.fan[1] - LEVELS.fan[0]) * facing, FAN_PAN)
+  },
+}

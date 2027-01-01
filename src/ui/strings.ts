@@ -31,6 +31,8 @@ export const strings = {
   accept: 'Terima tantangan',
   freePlay: 'Main biasa',
   retry: 'Coba lagi',
+  mute: 'Matikan suara',
+  unmute: 'Nyalakan suara',
   invalidLink: 'Link tantangan ini tidak lengkap atau sudah tidak berlaku. Kamu tetap bisa main biasa.',
   outcome: (outcome: Outcome, name: string) =>
     ({ win: 'Kamu menang!', lose: `${name} masih unggul`, tie: 'Seri!' })[outcome],

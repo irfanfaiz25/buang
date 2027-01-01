@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { createRoot } from 'react-dom/client'
+import { loadSounds } from './audio/sound'
 import { readHash } from './game/challenge-link'
 import { Game } from './game/game'
 import { App } from './ui/App'
@@ -13,6 +14,8 @@ root.render(<p className="hint">{strings.loading}</p>)
 
 Promise.all([loadAssets(), RAPIER.init()])
   .then(([assets]) => {
+    // After the pictures, and without waiting: the game also works while sounds are still loading.
+    void loadSounds()
     const link = readHash(location.hash)
     const game = new Game(link.type === 'challenge' ? link.challenge : null)
     root.render(

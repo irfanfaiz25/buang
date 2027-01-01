@@ -125,7 +125,7 @@ Accepted limits:
 | 3D | React Three Fiber (Three.js) |
 | Physics | Rapier, fixed 60 Hz step |
 | State | Zustand |
-| Sound | Howler.js |
+| Sound | Web Audio, without a library |
 | Models | GLB with compressed meshes and textures |
 | Hosting | Cloudflare Workers, static files only |
 

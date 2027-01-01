@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "deploy": "npm test && npm run build && wrangler deploy",
-    "art": "node art/build.mjs"
+    "art": "node art/build.mjs",
+    "sound": "node sound/build.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

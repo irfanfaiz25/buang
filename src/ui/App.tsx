@@ -3,10 +3,11 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
-import { unlockSound } from '../game/sound'
+import { unlockSound } from '../audio/sound'
 import { ChallengeIntro } from './ChallengeIntro'
 import { Hud } from './Hud'
 import { ResultPanel } from './ResultPanel'
+import { SoundButton } from './SoundButton'
 import { Scene } from './scene/Scene'
 import { useChallengeLink } from './useChallengeLink'
 import { useThrowGesture } from './useThrowGesture'
@@ -63,6 +64,7 @@ export function App({ game }: { game: Game }) {
           createChallenge={(name) => game.createChallenge(name)}
         />
       )}
+      <SoundButton />
       {debug && <DebugInfo view={view} />}
     </>
   )

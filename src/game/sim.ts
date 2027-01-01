@@ -33,7 +33,7 @@ export interface Item {
 }
 
 export type SimEvent =
-  | { type: 'impact'; item: Item; surface: Surface; speed: number }
+  | { type: 'impact'; item: Item; surface: Surface; speed: number; at: Vec }
   | { type: 'hit'; item: Item }
   | { type: 'miss'; item: Item }
 
@@ -189,7 +189,7 @@ export class Sim {
 
   private touch(item: Item, { surface, top }: Contact, events: SimEvent[]) {
     if (item.speed > 0.4) {
-      events.push({ type: 'impact', item, surface, speed: item.speed })
+      events.push({ type: 'impact', item, surface, speed: item.speed, at: { ...item.prev } })
       const newBounce = item.lastBounce < 0 || item.age - item.lastBounce > BOUNCE_GAP
       if (surface !== 'bin' && !item.touchedRim && item.inside === 0 && newBounce) {
         item.bounces++

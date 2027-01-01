@@ -35,6 +35,14 @@ body {
 .target.passed { color: var(--teal); }
 .clock.low strong { color: #a3210f; }
 
+.sound {
+  position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%);
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 14px;
+  background: #fffdf8b8; color: var(--ink); cursor: pointer; touch-action: manipulation;
+}
+.sound svg { width: 24px; height: 24px; }
+.sound:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
 .banner {
   position: fixed; inset: calc(118px + env(safe-area-inset-top)) 16px auto;
   text-align: center; pointer-events: none;

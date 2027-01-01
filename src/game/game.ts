@@ -5,8 +5,9 @@ import { newSeed } from './random'
 import { Replay, findBestThrow, landsHere } from './replay'
 import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
 import type { HitScore } from './scoring'
-import { sound } from './sound'
 import { loadBest, saveBest } from './storage'
+import { sound } from '../audio/sound'
+import { fanAngle } from './wind'
 
 /** The score to beat. */
 export interface Rival {
@@ -179,12 +180,13 @@ export class Game {
       this.step()
     }
     this.alpha = this.accumulator / STEP
+    sound.fan(fanAngle(this.sim.tick))
   }
 
   private step() {
     if (this.replay) {
       for (const event of this.replay.step()) {
-        if (event.type === 'impact') sound.impact(event.item.kind, event.surface, event.speed * 0.4)
+        if (event.type === 'impact') sound.impact(event.item.kind, event.surface, event.speed * 0.4, event.at)
       }
       return
     }
@@ -206,9 +208,9 @@ export class Game {
     const { round } = this
     switch (event.type) {
       case 'impact':
-        return sound.impact(event.kind, event.surface, event.speed)
+        return sound.impact(event.kind, event.surface, event.speed, event.at)
       case 'hit':
-        sound.hit()
+        sound.hit(round.streak)
         vibrate(35)
         return this.update({
           score: round.score,
