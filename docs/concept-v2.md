@@ -1,0 +1,78 @@
+# Buang! version 2
+
+Status: part 1, steps 1 and 2 are built (rules, door and hallway). The figure is still a stand-in. Nothing of version 2 is released. Builds on [concept-v1.md](concept-v1.md).
+
+Goal: moments worth recording, and a reason to come back tomorrow. In this order, each released on its own:
+
+1. The ibu kos really comes in
+2. Save the best throw as a video
+3. Daily challenge with a leaderboard
+
+## 1. The ibu kos really comes in
+
+Today she knocks and complains behind the door, and hits count double for 5 seconds. In version 2 the door opens and she looks into the room. The player has to stop throwing.
+
+### Rules
+
+| Moment | Length | What happens |
+|---|---|---|
+| Knock | 1.8 s | The warning. Throwing is still safe |
+| Watching | 3 s | The door is open and she looks at the player. **Do not throw**. The first 0.3 s is forgiven |
+| Reward | 5 s | She has left. Hits score double, but only for a player who was not caught |
+
+- Once per round. The knock falls between second 20 and 33, so the reward always fits before time is up. The seed decides, so both sides of a challenge get the same visit.
+- **Caught:** a throw released while she watches scores nothing, the combo is lost and there is no reward. She complains.
+- Items already in the air when the door opens count as usual, unless they hit her.
+- Squeezing while she watches is allowed: being ready for the moment she leaves is the skill.
+- **Trick, in about one of three rounds:** she starts to close the door for 0.8 s, then looks again for 1.3 s. Even this longest visit ends before time is up.
+- An item that hits the open doorway while she stands there hits her. Same result as being caught, with its own reaction.
+
+Numbers are starting points, to be tuned by playing. They live in `VISIT` in `src/game/config.ts`.
+
+### How it is built
+
+- The timing and the caught rule live in `plan.ts` and `round.ts`, without drawing, so tests play them like everything else.
+- The back wall stays closed for the physics. The open door is only a picture, so nothing can fly out of the room.
+- The door, with the clothes that hang on it, becomes its own model with a hinge and opens outward. The room gets new baked light and a dark hallway behind the door.
+- She is one light model with a few poses (peek, watch, angry, hit), made by a Blender script like the other art. Budget: 600 KB. The first download stays below 8 MB.
+- `CHALLENGE_VERSION` becomes 3. Older challenge links then show the existing message and a normal round.
+
+### Steps
+
+1. Rules, tests and a plain stand-in figure. Play it and tune: is it tense and fair?
+2. The door and hallway
+3. The final ibu kos, her poses and sounds
+4. Check on phones, update the tests and documents, release
+
+Step 1 comes first on purpose: if stopping is not fun, nothing expensive has been made yet.
+
+## 2. Save the best throw as a video
+
+A button on the result screen records the replay with logo and score as a short clip. Needs a test first: browsers differ in which video formats they can record, and the clip must be accepted by WhatsApp, Instagram and TikTok.
+
+## 3. Daily challenge with a leaderboard
+
+Everybody gets the same round each day, which makes scores comparable. The leaderboard belongs to that round.
+
+### The hard part is cheating
+
+A score sent by the browser can be made up. The game can prevent that, because a round is fully decided by its seed and throws: the player sends the throws, and the same code plays the round again and calculates the score.
+
+Measured on the development Mac: one round takes 130 to 650 ms of processor time. Free Cloudflare Workers allow 10 ms per request, so this cannot happen there.
+
+| Option | Cost | Cheating |
+|---|---|---|
+| A. Believe scores, block impossible ones | Free | Easy for anyone who tries |
+| **B. Show at once, check the top of the list afterwards in a scheduled GitHub Action** | Free | A fake score can stand until the next check |
+| C. Check every score directly in a paid Worker | From 5 USD a month | Fake scores never appear |
+
+Proposal: B, with the move to C open if the game grows. The check is the same code in both.
+
+### Also needed
+
+- A test that a round played in Safari and Chrome gives exactly the same score in Node. Without that, honest players could be refused. This decides whether B and C work, so it comes first.
+- One entry per device and day, a limit on how often somebody can send, and a filter for offensive names
+- Nicknames become public. The player chooses to take part, and there is a way to remove an entry
+- Requests and database writes share the free daily allowance with the other projects on the account: one extra request per submitted score, and the list is cached
+
+Out of scope: accounts and an all-time list. Random rounds differ in difficulty, so an all-time list would not be fair.

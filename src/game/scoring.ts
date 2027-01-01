@@ -9,8 +9,8 @@ export interface HitFacts {
   clean: boolean
   /** Hits in a row before this one. */
   streak: number
-  /** During the ibu kos event. */
-  knock: boolean
+  /** The ibu kos just left without having seen a throw. */
+  reward: boolean
 }
 
 export interface HitScore {
@@ -18,7 +18,7 @@ export interface HitScore {
   bounces: number
   clean: boolean
   combo: number
-  knock: boolean
+  reward: boolean
 }
 
 export const comboFor = (streak: number) => Math.min(SCORE.maxCombo, 1 + streak * SCORE.comboStep)
@@ -28,7 +28,7 @@ export function scoreHit(facts: HitFacts): HitScore {
   const clean = facts.clean && bounces === 0
   const combo = comboFor(facts.streak)
   const base = ITEMS[facts.kind].points + bounces * SCORE.bounce + (clean ? SCORE.clean : 0)
-  const points = Math.round(base * SCORE.distance[facts.spot] * combo * (facts.knock ? SCORE.knock : 1))
-  return { points, bounces, clean, combo, knock: facts.knock }
+  const points = Math.round(base * SCORE.distance[facts.spot] * combo * (facts.reward ? SCORE.reward : 1))
+  return { points, bounces, clean, combo, reward: facts.reward }
 }
 

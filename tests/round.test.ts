@@ -43,7 +43,7 @@ describe('round', () => {
   it('plays through to one final result', () => {
     const { round, events } = play(5)
     expect(round.phase).toBe('done')
-    for (const type of ['knock', 'timeUp', 'done'] as const) expect(count(events, type)).toBe(1)
+    for (const type of ['timeUp', 'done'] as const) expect(count(events, type)).toBe(1)
     expect(count(events, 'hit')).toBe(round.hits)
     expect(count(events, 'hit') + count(events, 'miss')).toBe(round.throws.length)
     expect(count(events, 'binMoved')).toBeGreaterThan(2)

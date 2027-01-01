@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { scoreHit, type HitFacts } from '../src/game/scoring'
 
-const plain: HitFacts = { kind: 'paper', spot: 'near', bounces: 0, clean: false, streak: 0, knock: false }
+const plain: HitFacts = { kind: 'paper', spot: 'near', bounces: 0, clean: false, streak: 0, reward: false }
 const points = (change: Partial<HitFacts>) => scoreHit({ ...plain, ...change }).points
 
 describe('scoring', () => {
@@ -12,7 +12,7 @@ describe('scoring', () => {
     expect(points({})).toBe(100)
     expect(points({ clean: true })).toBe(150)
     expect(points({ spot: 'far' })).toBe(150)
-    expect(points({ knock: true })).toBe(200)
+    expect(points({ reward: true })).toBe(200)
   })
   it('caps bounces and combo', () => {
     expect(points({ bounces: 9 })).toBe(250)
