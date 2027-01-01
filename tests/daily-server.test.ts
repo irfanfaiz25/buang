@@ -14,7 +14,7 @@ afterEach(() => vi.useRealTimers())
 describe('handing out the round', () => {
   it('gives everybody the same round, with a ticket of their own', async () => {
     const [a, b] = [await server.getRound(), await server.getRound()]
-    expect(a).toMatchObject({ now: Date.now(), version: CHALLENGE_VERSION, round: { day: '2027-01-05', number: 5 } })
+    expect(a).toMatchObject({ now: Date.now(), version: CHALLENGE_VERSION, round: { day: '2027-01-05', number: 4 } })
     expect(b.round.seed).toBe(a.round.seed)
     expect(b.round.token).not.toBe(a.round.token)
   })
@@ -26,7 +26,7 @@ describe('handing out the round', () => {
     server.env.DAILY_SECRET = 'a secret'
     vi.setSystemTime(at('2027-01-06T00:00:00'))
     const next = (await server.getRound()).round
-    expect(next).toMatchObject({ day: '2027-01-06', number: 6 })
+    expect(next).toMatchObject({ day: '2027-01-06', number: 5 })
     expect(next.seed).not.toBe(seed)
   })
 

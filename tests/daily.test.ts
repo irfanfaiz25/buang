@@ -19,8 +19,8 @@ const fresh = (day: string) => recordFor(roundOn(day), null)
 
 describe('the round of the day', () => {
   it('has a number that follows the days', () => {
-    expect(numberOf('2027-01-05')).toBe(5)
-    expect(numberOf('2027-02-01')).toBe(32)
+    expect(numberOf('2027-01-05')).toBe(4)
+    expect(numberOf('2027-02-01')).toBe(31)
   })
 
   it('counts down to that moment', () => {
@@ -128,7 +128,7 @@ describe('playing it', () => {
 
   it('uses a try at the first throw, not before', async () => {
     const game = await openDaily()
-    expect(game.view).toMatchObject({ screen: 'daily', daily: { number: 5, attempt: 1, left: 3 } })
+    expect(game.view).toMatchObject({ screen: 'daily', daily: { number: 4, attempt: 1, left: 3 } })
     game.restart()
     game.restart()
     expect(loadDaily()).toMatchObject({ used: 0 })
@@ -168,7 +168,7 @@ describe('playing it', () => {
     expect(loadDaily()).toMatchObject({ day: '2027-01-05', used: 1, marks: expect.stringMatching(/^[oxs]$/) })
     // The next try belongs to the new day.
     game.restart()
-    await vi.waitFor(() => expect(game.view).toMatchObject({ screen: 'daily', daily: { number: 6, attempt: 1, left: 3, streak: 1 } }))
+    await vi.waitFor(() => expect(game.view).toMatchObject({ screen: 'daily', daily: { number: 5, attempt: 1, left: 3, streak: 1 } }))
   })
 
   it('shows the new day instead of starting an old round', async () => {
@@ -176,7 +176,7 @@ describe('playing it', () => {
     game.restart()
     vi.setSystemTime(at('2027-01-06T09:00:00'))
     flick(game)
-    await vi.waitFor(() => expect(game.view).toMatchObject({ screen: 'daily', daily: { number: 6 } }))
+    await vi.waitFor(() => expect(game.view).toMatchObject({ screen: 'daily', daily: { number: 5 } }))
     expect(loadDaily()).toMatchObject({ used: 0 })
   })
 
@@ -224,7 +224,7 @@ describe('playing it', () => {
     await game.openDaily()
     game.restart()
     flick(game)
-    expect(game.view).toMatchObject({ screen: 'play', daily: { number: 6, left: 2 } })
+    expect(game.view).toMatchObject({ screen: 'play', daily: { number: 5, left: 2 } })
   })
 
   it('remembers the name and what was sent', async () => {

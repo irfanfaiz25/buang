@@ -4,8 +4,8 @@ import type { ThrowRecord } from './round'
 /** Tries per day. The best one counts. */
 export const TRIES = 3
 
-/** The day of number 1. Set this to the day the daily challenge goes public. */
-const FIRST_DAY = '2027-01-01'
+/** The day of number 1, when the daily challenge went public. Changing it renumbers every day. */
+const FIRST_DAY = '2027-01-02'
 const DAY_MS = 86_400_000
 
 /** The round everybody gets on one day. The server hands it out, so nobody can practise tomorrow's. */
