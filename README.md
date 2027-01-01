@@ -20,12 +20,12 @@ Add `?debug` to the address to see the numbers behind the last throw.
 
 ## Deploy
 
-The test version runs at https://buang.fayniz.workers.dev as a Cloudflare Worker made of static files, plus one small script that counts visits.
+The game runs at https://buang.my.id as a Cloudflare Worker made of static files, plus one small script that counts visits.
 
 `npm run deploy` runs the tests, builds, and publishes. It needs a Wrangler login (`npx wrangler login`).
 Pushing to GitHub does not publish by itself. `npx wrangler rollback` returns to the previous version.
 
-Challenge links point at the address they were sent from. When the game moves to another address, redirect the old one and change the addresses in `index.html`.
+Challenge links point at the address they were sent from. The first address, buang.fayniz.workers.dev, and www.buang.my.id lead to buang.my.id through a small script in `index.html`. When the game moves again, add the old address there and change the others in that file.
 
 ## Where things are
 

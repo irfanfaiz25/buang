@@ -2,6 +2,10 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Other addresses of the game lead to the real one. Here, because only the page sees the challenge after the #.
+      if (/\.workers\.dev$|^www\./.test(location.hostname)) location.replace('https://buang.my.id' + location.pathname + location.search + location.hash)
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#c9c4ba" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -9,13 +13,14 @@
     <meta name="description" content="Remas, sentil, masuk! Lempar sampah ke tong di kamar kos sebelum waktunya habis. Gratis, langsung main tanpa instal." />
     <title>Buang! Masuk nggak?</title>
     <!-- What chat apps show with a link. They need full addresses: change these when the game moves. -->
+    <link rel="canonical" href="https://buang.my.id/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Buang!" />
     <meta property="og:locale" content="id_ID" />
-    <meta property="og:url" content="https://buang.fayniz.workers.dev/" />
+    <meta property="og:url" content="https://buang.my.id/" />
     <meta property="og:title" content="Buang! Masuk nggak?" />
     <meta property="og:description" content="Remas, sentil, masuk! Lempar sampah ke tong di kamar kos sebelum waktunya habis. Gratis, langsung main tanpa instal." />
-    <meta property="og:image" content="https://buang.fayniz.workers.dev/preview.jpg" />
+    <meta property="og:image" content="https://buang.my.id/preview.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />

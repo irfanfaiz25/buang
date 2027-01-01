@@ -13,6 +13,11 @@
   "d1_databases": [{ "binding": "DB", "database_name": "buang-stats", "database_id": "bdfa2494-7c15-474f-8067-ef7eeee9ff88" }],
   // Per visitor address and minute. Roomy, because phones on one mobile network share addresses.
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }],
+  "routes": [
+    { "pattern": "buang.my.id", "custom_domain": true },
+    { "pattern": "www.buang.my.id", "custom_domain": true }
+  ],
+  // The first address. Links sent from there must keep working: index.html leads them to buang.my.id.
   "workers_dev": true,
   "preview_urls": false
 }
