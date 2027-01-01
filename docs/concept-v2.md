@@ -89,7 +89,8 @@ The challenge is a snack with stickers inside. The pouch is torn open to start a
 - Everything lies directly on the room, without panels: large outlined letters, stickers, strips and round buttons. Only forms and problems use a card.
 - Tearing takes a drag over half the width, a tap or the keyboard. A tear given up halfway costs nothing.
 - Stickers are a toy. Nothing depends on them, they never cover the buttons, and screen readers get the same facts as text.
-- A normal round and a friend's challenge use the same result screen.
+- **Sharing** the daily result sends a picture with the stickers where the player left them, the logo and the address, next to the text. It is drawn on the device (`src/ui/stickers/picture.ts`) and not uploaded by the game. Where nothing can be sent, the text is copied and the picture can be saved.
+- A normal round and a friend's challenge use the same result screen. A friend's challenge is still shared as a link only, because some apps drop the link next to a picture.
 - With less movement asked for on the device, everything appears at once.
 
 ### The hard part is cheating

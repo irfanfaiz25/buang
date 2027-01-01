@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { count } from '../boot/stats'
 import type { Standing } from '../game/board'
 import { dailyUrl } from '../game/challenge-link'
@@ -14,6 +14,7 @@ import { Prizes } from './Prizes'
 import { Reload } from './Reload'
 import { shareText, type ShareResult } from './share'
 import { Sticker } from './stickers/Sticker'
+import { stickerPicture } from './stickers/picture'
 import { Calendar, Medal } from './stickers/shapes'
 import { formatNumber, strings } from './strings'
 
@@ -123,23 +124,33 @@ function Joining({ game, daily, online: { busy, trouble, nameRefused, retry } }:
   )
 }
 
-/** Shares the best try of the day, not always the last one. */
+/** Shares the stickers as they lie on the screen, with the best try of the day in words. */
 function useShare(daily: DailyView, better?: number) {
   const [sent, setSent] = useState<ShareResult>()
+  const [picture, setPicture] = useState<{ name: string; url: string }>()
+  useEffect(() => () => void (picture && URL.revokeObjectURL(picture.url)), [picture])
   const message = text.message(daily.number, daily.best ?? 0, daily.marks, daily.streak, dailyUrl(location), better)
+
   const send = async () => {
-    const result = await shareText(message)
+    const file = await stickerPicture(text.open(daily.number), `buang-${daily.number}.jpg`).catch((error) => {
+      // The words alone are worth sharing too.
+      console.error(error)
+      return undefined
+    })
+    const result = await shareText(message, file)
     if (result === 'shared' || result === 'copied') count('shares')
     setSent(result)
+    // Where nothing can be sent from here, the picture can be saved.
+    setPicture(file && (result === 'copied' || result === 'manual') ? { name: file.name, url: URL.createObjectURL(file) } : undefined)
   }
-  const note = (
-    <div className="status" role="status">
-      {sent === 'copied' && <p className="pill">{text.copied}</p>}
-      {sent === 'manual' && (
-        <div className="card">
-          <p>{text.copyManually}</p>
-          <textarea aria-label={text.copyManually} readOnly rows={4} value={message} onFocus={(e) => e.target.select()} />
-        </div>
+  const note = (sent === 'copied' || sent === 'manual') && (
+    <div className="card">
+      <p role="status">{sent === 'copied' ? text.copied : text.copyManually}</p>
+      {sent === 'manual' && <textarea aria-label={text.copyManually} readOnly rows={4} value={message} onFocus={(e) => e.target.select()} />}
+      {picture && (
+        <a href={picture.url} download={picture.name}>
+          {text.savePicture}
+        </a>
       )}
     </div>
   )

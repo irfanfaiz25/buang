@@ -37,7 +37,9 @@ export function Prizes({ score, hits, throws, replayed, praise, tapes, children,
           <span className="sr-only">
             {strings.score} {formatNumber(score)}
           </span>
-          <span aria-hidden="true">{formatNumber(shown)}</span>
+          <span aria-hidden="true" data-final={formatNumber(score)}>
+            {formatNumber(shown)}
+          </span>
         </h1>
         {praise && (
           <Sticker kind="holo" tilt={-4} delay={0.9}>

@@ -102,6 +102,7 @@ export const strings = {
     share: 'Bagikan hasil',
     shareShort: 'Bagikan',
     copied: 'Hasil disalin. Tempel di chat temanmu.',
+    savePicture: 'Simpan gambar',
     copyManually: 'Salin teks ini, lalu kirim ke temanmu:',
     message: (number: number, score: number, marks: string, days: number, url: string, better?: number) =>
       [

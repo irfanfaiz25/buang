@@ -6,8 +6,11 @@ export type ShareResult = 'shared' | 'cancelled' | 'copied' | 'manual'
  */
 export const shareLink = (text: string, url: string) => share({ text, url }, url)
 
-/** For a text that has its link inside, so that apps keep them together. */
-export const shareText = (text: string) => share({ text }, text)
+/** For a text that has its link inside, so that apps keep them together. With a picture where the phone can send one. */
+export function shareText(text: string, picture?: File) {
+  const files = picture && [picture]
+  return share(files && navigator.canShare?.({ files, text }) ? { files, text } : { text }, text)
+}
 
 async function share(data: ShareData, toCopy: string): Promise<ShareResult> {
   const isPhone = window.matchMedia('(pointer: coarse)').matches
