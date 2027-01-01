@@ -12,8 +12,7 @@
   // Used by this game only. See stats/README.md and daily/README.md.
   "d1_databases": [
     { "binding": "DB", "database_name": "buang-stats", "database_id": "bdfa2494-7c15-474f-8067-ef7eeee9ff88" },
-    // Not created yet. Until it is, publishing fails on purpose: see "Going public" in daily/README.md.
-    { "binding": "DAILY_DB", "database_name": "buang-daily", "database_id": "not-created-yet" }
+    { "binding": "DAILY_DB", "database_name": "buang-daily", "database_id": "266514e2-e312-44ce-9eff-292d112acb2b" }
   ],
   // Who may open the admin panel is decided by Cloudflare Access. Neither value is secret.
   // While they are empty nobody gets in: see "Going public" in daily/README.md.
