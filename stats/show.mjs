@@ -23,7 +23,7 @@ if (rows.length === 0) {
 }
 
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '-')
-const line = (label, r) => ({
+const visits = (label, r) => ({
   Hari: label,
   Kunjungan: r.visits,
   'Pernah main': r.came_back,
@@ -36,8 +36,23 @@ const line = (label, r) => ({
   'Ronde selesai': r.rounds,
   'Tantangan dikirim': r.shares,
 })
+const daily = (label, r) => ({
+  Hari: label,
+  'Main harian': r.daily_players,
+  'Kesempatan per pemain': r.daily_players ? (r.daily_tries / r.daily_players).toFixed(1) : '-',
+  'Kemarin juga main': percent(r.daily_again, r.daily_players),
+  '7 hari beruntun': r.daily_week,
+  'Buka papan skor': r.board_opened,
+  'Masuk papan skor': r.board_joined,
+  'Hasil dibagikan': r.daily_shares,
+  'Datang dari link harian': r.daily_invited,
+  'Video dibagikan': r.videos,
+})
 const total = rows.reduce((sum, row) => Object.fromEntries(Object.keys(row).map((key) => [key, (sum[key] ?? 0) + row[key]])), {})
-console.table([...rows.map((row) => line(row.day, row)), line('Total', total)])
+for (const [title, line] of [['Kunjungan', visits], ['Tantangan harian dan video', daily]]) {
+  console.log(`\n${title}`)
+  console.table([...rows.map((row) => line(row.day, row)), line('Total', total)])
+}
 if (rows.some((row) => row.reports > BUSY)) {
   console.log('Ramai! Jatah gratis Cloudflare (100.000 per hari, dipakai bersama proyek lain) mulai terpakai banyak. Lihat stats/README.md.')
 }

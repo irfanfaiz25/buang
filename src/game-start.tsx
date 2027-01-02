@@ -7,6 +7,7 @@ import { Game } from './game/game'
 import { rehearse } from './game/replay'
 import { loadBest } from './game/storage'
 import { getRound, sendUnsent } from './online/daily-client'
+import { countsBetween } from './online/play-counts'
 import { App } from './ui/App'
 import { AssetsProvider, unpackAssets } from './ui/assets'
 import { ErrorBoundary } from './ui/ErrorBoundary'
@@ -24,7 +25,8 @@ export async function startGame(files: Files, { onReady, onFail }: { onReady: ()
   else void sendUnsent()
   if (loadBest() > 0) count('came_back')
   if (link.type === 'challenge') count('invited')
-  countRounds(game)
+  if (link.type === 'daily') count('daily_invited')
+  countPlay(game)
   createRoot(document.getElementById('root')!).render(
     <ErrorBoundary onFail={onFail}>
       <AssetsProvider value={assets}>
@@ -34,12 +36,11 @@ export async function startGame(files: Files, { onReady, onFail }: { onReady: ()
   )
 }
 
-function countRounds(game: Game) {
-  let before = game.getView().screen
+function countPlay(game: Game) {
+  let before = game.getView()
   game.subscribe(() => {
-    const { screen, phase } = game.getView()
-    if (phase === 'playing') count('played')
-    if (screen === 'result' && before !== 'result') count('rounds')
-    before = screen
+    const now = game.getView()
+    for (const name of countsBetween(before, now)) count(name)
+    before = now
   })
 }

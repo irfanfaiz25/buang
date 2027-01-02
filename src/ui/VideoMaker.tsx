@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { count } from '../boot/stats'
 import type { Game, Result } from '../game/game'
 import type { HitScore } from '../game/scoring'
 import { Interrupted, recordFilm } from './record-film'
@@ -60,10 +61,17 @@ export function VideoMaker({ game, result, best, rank, onClose }: Props) {
 
 function FinishedVideo({ file, url, onClose }: { file: File; url: string; onClose: () => void }) {
   const canShare = !!navigator.canShare?.({ files: [file] })
+  const counted = useRef(false)
+  /** One video counts once, also when it is both shared and saved. */
+  const countVideo = () => {
+    if (!counted.current) count('videos')
+    counted.current = true
+  }
   const share = async () => {
     try {
       // Only the file: with a text added, some apps leave the video out.
       await navigator.share({ files: [file] })
+      countVideo()
     } catch {
       // Closed by the player, or refused. Saving is right beside it.
     }
@@ -73,7 +81,7 @@ function FinishedVideo({ file, url, onClose }: { file: File; url: string; onClos
       <video src={url} autoPlay muted loop playsInline controls />
       <div className="video-actions">
         {canShare && <button type="button" className="primary" onClick={share}>{strings.shareVideo}</button>}
-        <a className={canShare ? '' : 'primary'} href={url} download={file.name}>{strings.saveVideo}</a>
+        <a className={canShare ? '' : 'primary'} href={url} download={file.name} onClick={countVideo}>{strings.saveVideo}</a>
         <button type="button" className="quiet" onClick={onClose}>{strings.back}</button>
       </div>
     </section>
