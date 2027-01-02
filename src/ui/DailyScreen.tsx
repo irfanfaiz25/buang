@@ -1,10 +1,7 @@
 import { useState } from 'react'
-import { count } from '../boot/stats'
-import { standing, type Standing } from '../game/board'
+import type { Standing } from '../game/board'
 import type { DailyView, Game, Result, View } from '../game/game'
-import { idOf } from '../online/daily-client'
-import { useBoard, type BoardState } from '../online/useBoard'
-import { BoardPanel } from './BoardPanel'
+import type { BoardState } from '../online/useBoard'
 import { DailyResult } from './DailyResult'
 import { Logo } from './Logo'
 import { Pouch } from './Pouch'
@@ -43,6 +40,8 @@ export function DailyWaiting({ state, onRetry, onFreePlay }: WaitingProps) {
 interface ScreenProps {
   game: Game
   daily: DailyView
+  online: BoardState
+  onBoard: () => void
   /** After a try. Without it, the screen before one. */
   result?: Result
   onFreePlay: () => void
@@ -51,49 +50,37 @@ interface ScreenProps {
   videoProblem?: string
 }
 
-/** Today's challenge: the pouch before a try, the stickers after it, and the list of the day from both. */
-export function DailyScreen({ game, daily, result, onFreePlay, onVideo, videoProblem }: ScreenProps) {
-  const [board, setBoard] = useState(false)
+/** Today's challenge: the pouch before a try, and the stickers after it. */
+export function DailyScreen({ game, daily, online, onBoard, result, onFreePlay, onVideo, videoProblem }: ScreenProps) {
   const [face, setFace] = useState<'pouch' | 'result'>(result ? 'result' : 'pouch')
-  const online = useBoard(game, daily, board)
   const { left, best } = daily
-  const openBoard = () => {
-    count('board_opened')
-    setBoard(true)
-  }
   const hasResult = !!result || best !== null
 
-  if (board) return <BoardPanel game={game} daily={daily} online={online} onBack={() => setBoard(false)} />
   if (left > 0 && (face === 'pouch' || !hasResult)) {
     return (
       <Pouch
         game={game}
         daily={daily}
-        onBoard={openBoard}
+        onBoard={onBoard}
         onResult={hasResult ? () => setFace('result') : undefined}
         onFreePlay={onFreePlay}
       />
     )
   }
-  const place = placeOf(daily, online)
   return (
     <DailyResult
       game={game}
       daily={daily}
       result={result}
       online={online}
-      place={place}
       onAgain={() => setFace('pouch')}
-      onBoard={openBoard}
+      onBoard={onBoard}
       onFreePlay={onFreePlay}
-      onVideo={onVideo && (() => onVideo(rankOf(place, result, best)))}
+      onVideo={onVideo && (() => onVideo(rankOf(online.place, result, best)))}
       videoProblem={videoProblem}
     />
   )
 }
-
-const placeOf = ({ name, best, token }: DailyView, { board, trouble }: BoardState): Standing | undefined =>
-  board && !trouble && name !== null && best ? standing(board, idOf(token), best) : undefined
 
 /** For the video, which shows the score of this try: another one's place would not fit it. */
 function rankOf(place: Standing | undefined, result: Result | undefined, best: number | null): string | undefined {

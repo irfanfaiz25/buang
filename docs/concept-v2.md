@@ -79,6 +79,7 @@ Everybody gets the same round each day, which makes scores comparable. The leade
 - A score is only sent after the player chose a name for the list. Better tries of that day then follow by themselves, and a score that could not be sent is sent later.
 - **Checked scores:** a GitHub Action plays the best 50 again about every 15 minutes, marks the right ones and takes made-up ones off the list. The owner has a panel to hide scores, block words and close the list.
 - **Champions:** the list shows who won yesterday, and plays the best throw of that player and of today's leader. Only that one throw is public, never a whole round. A video of the daily challenge ends with the player's place.
+- **Best of the week:** a second list for the best normal round, with unlimited tries, that starts again on Monday. Many players get their highest score outside the daily round and missed it on the list. The daily list stays the main one, because there everybody plays the same round. The result of a normal round offers to join.
 - **Public since 2 January 2027**, which is day number 1.
 
 ### How it looks

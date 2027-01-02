@@ -1,6 +1,7 @@
 import type { Outcome } from '../game/challenge'
 import type { Standing } from '../game/board'
 import { TRIES } from '../game/daily'
+import type { ListKind } from '../game/lists'
 import { MAX_NAME, MIN_NAME, type NameProblem } from '../game/names'
 
 const number = new Intl.NumberFormat('id-ID')
@@ -115,7 +116,14 @@ export const strings = {
   },
 
   board: {
-    title: (number: number) => `Papan Skor #${number}`,
+    title: 'Papan Skor',
+    tabs: { day: 'Hari ini', week: 'Minggu ini' } satisfies Record<ListKind, string>,
+    about: {
+      day: (number: number) => `Tantangan #${number}, ronde sama untuk semua`,
+      week: 'Main biasa, mulai lagi tiap Senin',
+    },
+    joinWeek: 'Masuk papan minggu ini',
+    placeWeek: (place: string) => `Posisimu ${place} minggu ini`,
     open: 'Papan skor',
     openShort: 'Papan',
     joinAs: 'Nama di papan skor',
@@ -132,11 +140,11 @@ export const strings = {
     place: ({ rank, exact }: Standing, players: number) =>
       `${exact ? 'Posisi' : 'Sekitar posisi'} #${formatNumber(rank)} dari ${formatNumber(players)} pemain`,
     better: (share: number) => `Lebih jago dari ${share}% pemain!`,
-    players: (players: number) => `${formatNumber(players)} pemain hari ini`,
+    players: (players: number, kind: ListKind) => `${formatNumber(players)} pemain ${kind === 'week' ? 'minggu' : 'hari'} ini`,
     empty: 'Belum ada skor. Jadi yang pertama!',
     you: 'kamu',
     checked: 'Skor sudah dicek',
-    champion: 'Juara kemarin',
+    champion: { day: 'Juara kemarin', week: 'Juara minggu lalu' } satisfies Record<ListKind, string>,
     watch: 'Tonton',
     watchChampion: (name: string) => `Tonton lemparan terbaik ${name}`,
     watchLeader: 'Tonton lemparan terbaik #1',
@@ -147,6 +155,7 @@ export const strings = {
     removed: 'Skormu sudah dihapus dari papan.',
     notRemoved: 'Belum terhapus. Cek internetmu lalu coba lagi.',
     sending: 'Mengirim skor…',
+    unsent: 'Skor belum terkirim',
     loading: 'Mengambil papan skor…',
     /** Not "Coba lagi": that button starts another try. */
     retry: { waiting: 'Kirim sekarang', offline: 'Muat lagi' },
@@ -154,7 +163,7 @@ export const strings = {
     trouble: {
       offline: 'Papan skor belum bisa dibuka. Cek internetmu ya.',
       waiting: 'Skormu aman, tapi belum terkirim. Dikirim lagi saat internet kembali.',
-      closed: 'Papan skor hari itu sudah ditutup.',
+      closed: 'Papan skor itu sudah ditutup.',
       full: 'Papan skor hari ini sudah penuh. Coba lagi besok ya.',
       off: 'Papan skor sedang istirahat. Skormu tetap aman di sini.',
       outdated: 'Ada versi baru. Muat ulang halaman ini dulu ya.',

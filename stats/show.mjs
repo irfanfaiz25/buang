@@ -44,6 +44,7 @@ const daily = (label, r) => ({
   '7 hari beruntun': r.daily_week,
   'Buka papan skor': r.board_opened,
   'Masuk papan skor': r.board_joined,
+  'Masuk papan minggu ini': r.weekly_joined,
   'Hasil dibagikan': r.daily_shares,
   'Datang dari link harian': r.daily_invited,
   'Video dibagikan': r.videos,

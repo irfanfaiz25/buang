@@ -5,7 +5,7 @@ const BOARD_LASTS = 60
 
 /** Cloudflare's own copy, one in every data centre. Missing in tests. */
 const cache = () => (globalThis.caches as unknown as { default?: Cache } | undefined)?.default
-const keyFor = (request: Request, day: string) => `${new URL(request.url).origin}/api/daily/board?day=${day}`
+const keyFor = (request: Request, day: string) => `${new URL(request.url).origin}/api/board/${day}`
 
 export async function keptBoard(request: Request, day: string): Promise<Board | undefined> {
   const kept = await cache()?.match(keyFor(request, day))

@@ -1,8 +1,9 @@
 import { MAX_WORDS, type AdminAction, type AdminError } from '../../admin/messages'
+import { listOf } from '../../src/game/lists'
 import { toBlocked } from '../../src/game/names'
 import { fromGame, mayAsk, type Context, type Database, type Limit } from '../cloudflare'
 import { forgetBoard } from '../daily/cache'
-import { checkedDays } from '../daily/check'
+import { checkedLists } from '../daily/check'
 import { isOwner, type SignInEnv } from './sign-in'
 import { blockWords, hide, openList, readView, show } from './store'
 
@@ -22,15 +23,15 @@ export async function answerAdmin(request: Request, env: AdminEnv, context: Cont
     if (!(await mayAsk(request, env.DAILY_LIMIT))) return refuse('busy')
     const now = Date.now()
     if (!(await isOwner(request, env, now))) return refuse('signin')
-    const days = checkedDays(now)
-    const day = new URL(request.url).searchParams.get('day') ?? days[1]
-    if (!days.includes(day)) return refuse('invalid')
+    const lists = checkedLists(now)
+    const day = new URL(request.url).searchParams.get('day') ?? listOf('day', now)
+    if (!lists.includes(day)) return refuse('invalid')
     if (request.method === 'POST') {
       // The browser sends the sign-in along with requests from any website.
       if (!fromGame(request)) return refuse('origin')
       const problem = await change(env.DAILY_DB, day, readAction(await request.text()), now)
       if (problem) return refuse(problem)
-      context.waitUntil(Promise.all(days.map((each) => forgetBoard(request, each))))
+      context.waitUntil(Promise.all(lists.map((each) => forgetBoard(request, each))))
     } else if (request.method !== 'GET') return refuse('method')
     return json(await readView(env.DAILY_DB, day, now))
   } catch (error) {

@@ -6,7 +6,7 @@ import { readHash } from './game/challenge-link'
 import { Game } from './game/game'
 import { rehearse } from './game/replay'
 import { loadBest } from './game/storage'
-import { getRound, sendUnsent } from './online/daily-client'
+import { getRound, sendUnsent } from './online/server'
 import { countsBetween } from './online/play-counts'
 import { App } from './ui/App'
 import { AssetsProvider, unpackAssets } from './ui/assets'
@@ -22,7 +22,8 @@ export async function startGame(files: Files, { onReady, onFail }: { onReady: ()
   const link = readHash(location.hash)
   const game = new Game(link.type === 'challenge' ? link.challenge : null, getRound)
   if (link.type === 'daily') void game.openDaily()
-  else void sendUnsent()
+  else void sendUnsent('day')
+  void sendUnsent('week')
   if (loadBest() > 0) count('came_back')
   if (link.type === 'challenge') count('invited')
   if (link.type === 'daily') count('daily_invited')

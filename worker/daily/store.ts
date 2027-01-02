@@ -1,16 +1,20 @@
 import { TOP, type Board, type BoardEntry, type Champion } from '../../src/game/board'
+import { daysBefore, isOpen, isWeek, listBefore } from '../../src/game/lists'
 import type { Database } from '../cloudflare'
-import { daysBefore, isOpen } from './days'
 
 /**
- * After this many scores in a day the list takes no more, and the rest of the free allowance stays
+ * After this many scores in a day no list takes more, and the rest of the free allowance stays
  * available for the other projects of the account. See daily/README.md for the sum.
  */
 export const MAX_RECEIVED = 6000
-/** Days until a score is removed, and how many of the best stay longer. */
+/** The list of the week stops earlier, so that a busy one leaves room for the daily challenge. */
+export const MAX_RECEIVED_WEEK = 4000
+/** Days until a daily score is removed, and how many of the best stay longer. */
 const KEEP_DAYS = 7
 const KEEP_BEST_DAYS = 30
 const KEEP_BEST = 10
+/** Old scores of weeks removed in one day. Removing a whole week at once would use up the allowance. */
+export const REMOVED_PER_DAY = 3000
 /** So many of the best are played again. Nobody sees the others by name. */
 const CHECKED_BEST = 50
 
@@ -18,6 +22,7 @@ const CHECKED_BEST = 50
 export const SHOWN = 'hidden = 0 AND checked < 2'
 
 export interface NewScore {
+  /** The name of the list, see src/game/lists.ts. */
   day: string
   id: string
   name: string
@@ -26,25 +31,28 @@ export interface NewScore {
   at: number
   throws: string
   version: number
+  /** Only of a normal round. That of a daily round follows from the day. */
+  seed: number | null
 }
 
 const BETTER = '(excluded.score > score OR checked = 2)'
 /** One statement, so two reports at the same moment cannot mix. Only a better score replaces the old one, or any after a made-up one. */
 const ADD = `
-  INSERT INTO scores (day, id, name, score, at, throws, version)
-  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE coalesce((SELECT received FROM days WHERE day = ?1), 0) < ${MAX_RECEIVED}
+  INSERT INTO scores (day, id, name, score, at, throws, version, seed)
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE coalesce((SELECT received FROM days WHERE day = ?9), 0) < ?10
   ON CONFLICT (day, id) DO UPDATE SET
     name = excluded.name,
     at = CASE WHEN ${BETTER} THEN excluded.at ELSE at END,
     throws = CASE WHEN ${BETTER} THEN excluded.throws ELSE throws END,
     version = CASE WHEN ${BETTER} THEN excluded.version ELSE version END,
+    seed = CASE WHEN ${BETTER} THEN excluded.seed ELSE seed END,
     checked = CASE WHEN ${BETTER} THEN 0 ELSE checked END,
     best = CASE WHEN ${BETTER} THEN NULL ELSE best END,
     score = CASE WHEN ${BETTER} THEN excluded.score ELSE score END`
 
 const COUNT = `
   INSERT INTO days (day, received) VALUES (?1, 1)
-  ON CONFLICT (day) DO UPDATE SET received = received + 1 WHERE received < ${MAX_RECEIVED}
+  ON CONFLICT (day) DO UPDATE SET received = received + 1 WHERE received < ?2
   RETURNING received`
 
 const BEST = `SELECT id, name, score, checked FROM scores WHERE day = ?1 AND ${SHOWN} ORDER BY score DESC, at LIMIT ${TOP}`
@@ -55,14 +63,15 @@ const boardStatements = (db: Database, day: string) => [
   db.prepare(BEST).bind(day),
   db.prepare(STEPS).bind(day),
   db.prepare(FIRST).bind(day),
-  db.prepare(FIRST).bind(daysBefore(day, 1)),
+  db.prepare(FIRST).bind(listBefore(day)),
 ]
 
-/** Adds or improves a score and returns the new list. Null when the day is full. */
-export async function addScore(db: Database, { day, id, name, score, at, throws, version }: NewScore, now: number): Promise<{ board: Board; firstOfDay: boolean } | null> {
+/** Adds or improves a score and returns the new list. It counts towards what is received on `today`. Null when that is full. */
+export async function addScore(db: Database, { day, id, name, score, at, throws, version, seed }: NewScore, today: string, now: number): Promise<{ board: Board; firstOfDay: boolean } | null> {
+  const most = isWeek(day) ? MAX_RECEIVED_WEEK : MAX_RECEIVED
   const [, count, ...board] = await db.batch([
-    db.prepare(ADD).bind(day, id, name, score, at, throws, version),
-    db.prepare(COUNT).bind(day),
+    db.prepare(ADD).bind(day, id, name, score, at, throws, version, seed, today, most),
+    db.prepare(COUNT).bind(today, most),
     ...boardStatements(db, day),
   ])
   const [counted] = count.results as { received: number }[]
@@ -89,7 +98,7 @@ function toBoard(day: string, answers: { results: unknown[] }[], now: number): B
     top: top as BoardEntry[],
     steps,
     leader: toChampion(first),
-    yesterday: isOpen(daysBefore(day, 1), now) ? null : toChampion(firstBefore),
+    previous: isOpen(listBefore(day), now) ? null : toChampion(firstBefore),
   }
 }
 
@@ -105,14 +114,15 @@ export interface WaitingScore {
   id: string
   score: number
   throws: string
+  seed: number | null
 }
 
 const WAITING = `
-  SELECT day, id, score, throws FROM (
+  SELECT day, id, score, throws, seed FROM (
     SELECT * FROM scores WHERE day = ?1 AND ${SHOWN} ORDER BY score DESC, at LIMIT ${CHECKED_BEST}
   ) WHERE checked = 0 AND version = ?2`
 
-/** The best scores of these days that were not played again yet, for the rules of this version. */
+/** The best scores of these lists that were not played again yet, for the rules of this version. */
 export async function readWaiting(db: Database, days: string[], version: number): Promise<WaitingScore[]> {
   const found = await db.batch(days.map((day) => db.prepare(WAITING).bind(day, version)))
   return found.flatMap(({ results }) => results as WaitingScore[])
@@ -132,8 +142,10 @@ export const verdictStatement = (db: Database, { day, id, score, right, best }: 
   db.prepare('UPDATE scores SET checked = ?4, best = ?5 WHERE day = ?1 AND id = ?2 AND score = ?3 AND checked = 0').bind(day, id, score, right ? 1 : 2, right ? best : null)
 
 /** Removes what is no longer needed. The steps go first: then removing a score has nothing left to update there. */
-export async function cleanUp(db: Database, today: string) {
+export async function cleanUp(db: Database, today: string, week: string) {
   const old = daysBefore(today, KEEP_DAYS)
+  // Only its champion is still shown. Every name of a week comes after every name of a day, so the days below never match one.
+  const lastWeek = listBefore(week)
   await db.batch([
     db.prepare('DELETE FROM steps WHERE day <= ?1').bind(old),
     db.prepare('DELETE FROM days WHERE day <= ?1').bind(old),
@@ -144,5 +156,7 @@ export async function cleanUp(db: Database, today: string) {
           FROM scores WHERE day <= ?1
         ) WHERE NOT shown OR place > ${KEEP_BEST} OR day <= ?2
       )`).bind(old, daysBefore(today, KEEP_BEST_DAYS)),
+    db.prepare("DELETE FROM steps WHERE day >= 'w' AND day < ?1").bind(lastWeek),
+    db.prepare(`DELETE FROM scores WHERE (day, id) IN (SELECT day, id FROM scores WHERE day >= 'w' AND day < ?1 LIMIT ${REMOVED_PER_DAY})`).bind(lastWeek),
   ])
 }

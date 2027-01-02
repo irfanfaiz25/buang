@@ -1,8 +1,6 @@
 import { CHALLENGE_VERSION, decodeChallenge } from '../../src/game/challenge-link'
-import { isDay } from '../../src/game/daily'
+import { isList, listBefore, listOf } from '../../src/game/lists'
 import type { Database } from '../cloudflare'
-import { dayOf } from '../stats'
-import { daysBefore } from './days'
 import { isSame, seedOf } from './secret'
 import { saveSetting } from './settings'
 import { readWaiting, verdictStatement, type Verdict, type WaitingScore } from './store'
@@ -35,14 +33,15 @@ export async function answerChecker(request: Request, db: Database, secret: stri
 
 const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
-/** Yesterday first: its list is final and takes no more scores. */
-export const checkedDays = (now: number) => [daysBefore(dayOf(now), 1), dayOf(now)]
+/** The running lists and those before them. Those come first: they are final and wait for their champion. */
+export const checkedLists = (now: number) => {
+  const running = [listOf('day', now), listOf('week', now)]
+  return [...running.map(listBefore), ...running]
+}
 
 async function findWork(db: Database, secret: string, now: number): Promise<Work> {
-  const days = checkedDays(now)
-  const seeds = new Map(await Promise.all(days.map(async (day) => [day, await seedOf(secret, day)] as const)))
-  const waiting = await readWaiting(db, days, CHALLENGE_VERSION)
-  return { version: CHALLENGE_VERSION, scores: waiting.slice(0, PER_ANSWER).map((score) => ({ ...score, seed: seeds.get(score.day)! })) }
+  const waiting = (await readWaiting(db, checkedLists(now), CHALLENGE_VERSION)).slice(0, PER_ANSWER)
+  return { version: CHALLENGE_VERSION, scores: await Promise.all(waiting.map(async (score) => ({ ...score, seed: score.seed ?? (await seedOf(secret, score.day)) }))) }
 }
 
 function readVerdicts(text: string): Verdict[] | null {
@@ -50,7 +49,7 @@ function readVerdicts(text: string): Verdict[] | null {
     const { verdicts } = JSON.parse(text) as { verdicts: Verdict[] }
     const valid = verdicts.length <= PER_ANSWER && verdicts.every(
       ({ day, id, score, right, best }) =>
-        isDay(day) && typeof id === 'string' && Number.isSafeInteger(score) && typeof right === 'boolean' &&
+        isList(day) && typeof id === 'string' && Number.isSafeInteger(score) && typeof right === 'boolean' &&
         (best === null || (typeof best === 'string' && decodeChallenge(best)?.best)),
     )
     return valid ? verdicts : null

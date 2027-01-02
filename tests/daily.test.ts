@@ -233,13 +233,13 @@ describe('playing it', () => {
     game.restart()
     playOut(game)
     const { attempt } = game.view.daily!
-    game.joinBoard('  Ani  ')
+    game.joinBoard('day', '  Ani  ')
     game.markSent('2027-01-05', 70)
     expect(loadDaily()).toMatchObject({ name: 'Ani', sent: 70, used: 1 })
     expect(game.view.daily).toMatchObject({ name: 'Ani', sent: 70, attempt })
     game.markSent('2027-01-04', 90)
     expect(loadDaily()?.sent).toBe(70)
-    game.leaveBoard()
+    game.leaveBoard('day')
     expect(loadDaily()).toMatchObject({ name: null, sent: 0 })
   })
   it('shows the best throw of somebody else, and then its own again', async () => {

@@ -1,9 +1,10 @@
--- Scores of the daily challenge. Separate from the visitor numbers, so trouble with one never touches the other.
+-- Scores of the public lists. Separate from the visitor numbers, so trouble with one never touches the other.
 -- Every written row counts towards the free daily allowance, also rows of an index. See daily/README.md.
 
 CREATE TABLE IF NOT EXISTS scores (
+  -- The name of the list: a day like 2027-01-31, or the Monday of a week like w2027-01-25. See src/game/lists.ts.
   day TEXT NOT NULL,
-  -- Random, made for one device and one day.
+  -- Random, made for one device and one list.
   id TEXT NOT NULL,
   name TEXT NOT NULL,
   score INTEGER NOT NULL,
@@ -20,6 +21,8 @@ CREATE TABLE IF NOT EXISTS scores (
   best TEXT,
   -- 1: taken off the list by the owner.
   hidden INTEGER NOT NULL DEFAULT 0,
+  -- The round that was played, for a list of a week. Null for a day, where it follows from the secret.
+  seed INTEGER,
   PRIMARY KEY (day, id)
 ) WITHOUT ROWID;
 
@@ -34,7 +37,7 @@ CREATE TABLE IF NOT EXISTS steps (
   PRIMARY KEY (day, step)
 ) WITHOUT ROWID;
 
--- Scores received per day, to stop before the allowance is gone.
+-- Scores received per day for both kinds of lists together, to stop before the allowance is gone.
 CREATE TABLE IF NOT EXISTS days (
   day TEXT PRIMARY KEY,
   received INTEGER NOT NULL

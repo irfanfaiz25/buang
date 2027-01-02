@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { ACESFilmicToneMapping } from 'three'
 import { CAMERA } from '../game/config'
 import type { Game, View } from '../game/game'
+import { useBoards } from '../online/useBoards'
+import { BoardPanel } from './BoardPanel'
 import { ChallengeIntro } from './ChallengeIntro'
 import { DailyButton } from './DailyButton'
 import { DailyScreen, DailyWaiting } from './DailyScreen'
@@ -27,6 +29,9 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
   const view = useSyncExternalStore(game.subscribe, game.getView)
   const gesture = useThrowGesture(game)
   const link = useChallengeLink(game)
+  const boards = useBoards(game, view)
+  /** The screen below stays as it was, for when the player comes back. */
+  const covered = !!view.watching || boards.open !== null
   const picture = usePicture(view)
   /** A video of the best throw covers everything else. */
   const [video, setVideo] = useState(false)
@@ -90,9 +95,8 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
       {view.watching && <Watching champion={view.watching} onBack={() => game.endWatching()} />}
       {view.screen === 'daily' &&
         (view.daily ? (
-          // Stays there, so the player comes back to the same list.
-          <div hidden={!!view.watching}>
-            <DailyScreen game={game} daily={view.daily} onFreePlay={link.leave} />
+          <div hidden={covered}>
+            <DailyScreen game={game} daily={view.daily} online={boards.day} onBoard={() => boards.show('day')} onFreePlay={link.leave} />
           </div>
         ) : (
           <DailyWaiting state={view.waiting ?? 'loading'} onRetry={() => void game.openDaily()} onFreePlay={link.leave} />
@@ -101,11 +105,13 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
       {view.screen === 'play' && <Hud view={view} counting={counting} invalidLink={link.invalid} />}
       {view.screen === 'result' && view.result && (
         <>
-          <div hidden={video || !!view.watching}>
+          <div hidden={video || covered}>
             {view.daily ? (
               <DailyScreen
                 game={game}
                 daily={view.daily}
+                online={boards.day}
+                onBoard={() => boards.show('day')}
                 result={view.result}
                 onFreePlay={link.leave}
                 onVideo={onVideo}
@@ -115,6 +121,8 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
               <ResultPanel
                 result={view.result}
                 rival={view.rival}
+                week={boards.week}
+                onBoard={() => boards.show('week')}
                 onAgain={() => game.restart()}
                 onFreePlay={link.leave}
                 onDaily={() => void game.openDaily()}
@@ -128,6 +136,11 @@ export function App({ game, onReady }: { game: Game; onReady: () => void }) {
             <VideoMaker game={game} result={view.result} best={view.result.replayed} rank={rank} onClose={closeVideo} />
           )}
         </>
+      )}
+      {boards.open && (
+        <div hidden={!!view.watching}>
+          <BoardPanel game={game} boards={boards} kind={boards.open} />
+        </div>
       )}
       {!video && <SoundButton aside={!counting} />}
       {debug === 'fps' && <FpsTest view={view} />}

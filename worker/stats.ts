@@ -33,9 +33,11 @@ export const COUNTERS = {
   daily_week: 1,
   /** Tries started, up to three per device and day. */
   daily_tries: 3,
-  /** Chose a name for the public list. */
+  /** Chose a name for the list of the day. */
   board_joined: 1,
-  /** Looked at the public list. */
+  /** Chose a name for the list of the week. */
+  weekly_joined: 1,
+  /** Looked at a public list. */
   board_opened: 1,
   /** Daily results shared, with or without the picture. */
   daily_shares: 50,

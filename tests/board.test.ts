@@ -64,7 +64,7 @@ describe('names', () => {
 
 describe('standing', () => {
   const top = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, name: 'x', score: 3000 - i * 50, checked: 0 as const }))
-  const board: Board = { day: '2027-01-05', players: 101, top, steps: [[30, 1], [29, 2], [25, 17], [10, 11], [5, 70]], leader: null, yesterday: null }
+  const board: Board = { day: '2027-01-05', players: 101, top, steps: [[30, 1], [29, 2], [25, 17], [10, 11], [5, 70]], leader: null, previous: null }
 
   it('reads the place from the list', () => {
     expect(standing(board, 'p0', 3000)).toEqual({ rank: 1, exact: true, better: 100 })

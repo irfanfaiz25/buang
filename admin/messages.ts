@@ -1,8 +1,9 @@
 /** What the admin panel and the server tell each other. */
 export interface AdminView {
   now: number
+  /** The list that is shown: a day or a week, see src/game/lists.ts. */
   day: string
-  /** The days that can be shown, newest first. */
+  /** Those that can be shown: today, yesterday, this week, last week. */
   days: string[]
   listOpen: boolean
   words: string[]
@@ -10,10 +11,11 @@ export interface AdminView {
   checkedAt: number | null
   /** Scores among the best that were not played again yet. */
   waiting: number
+  /** Scores of this day, or for a week those of today, of both kinds together. The list takes none above the limit. */
   received: number
   limit: number
   players: number
-  /** The best of that day. */
+  /** The best of that list. */
   shown: AdminScore[]
   /** Taken off the list, by the owner or by the checker. */
   removed: AdminScore[]

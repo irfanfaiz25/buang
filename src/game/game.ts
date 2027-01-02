@@ -2,21 +2,23 @@ import { cleanName, outcomeOf, toRecord, toShared, type Challenge, type Outcome 
 import type { Champion } from './board'
 import { decodeChallenge } from './challenge-link'
 import { dayOf } from '../../worker/stats'
-import { TRIES, finishTry, marksOf, numberOf, recordFor, startTry, triesLeft, type DailyRecord, type DailyRound } from './daily'
-import type { DailyHandout } from './daily-messages'
+import { TRIES, finishTry, marksOf, numberOf, recordFor, startTry, triesLeft, type DailyRecord, type DailyRound, type ListEntry } from './daily'
+import type { DailyHandout, WeekHandout } from './daily-messages'
 import { FINALE, GESTURE, STEP, squeezeStage, type BinSpot } from './config'
 import { Film } from './film'
 import { isFinale, nextPace } from './finale'
 import { readFlick, toThrow, type Flick, type Sample, type ThrowInput } from './gesture'
+import { listOf, type ListKind } from './lists'
 import { newSeed } from './random'
 import { encodeThrows } from './log-code'
 import { Replay, findBestThrow, landsHere } from './replay'
 import { logOf } from './round-log'
 import { Round, type Phase, type RoundEvent, type ThrowRecord } from './round'
 import { streakOf, type HitScore } from './scoring'
-import { loadBest, loadDaily, saveBest, saveDaily } from './storage'
+import { loadBest, loadDaily, loadWeekly, saveBest, saveDaily, saveWeekly } from './storage'
 import { sound } from '../audio/sound'
 import type { VisitPhase } from './visit'
+import { enterWeek, finishRound, weekFor } from './weekly'
 import { fanAngle } from './wind'
 
 /** The score to beat. */
@@ -82,7 +84,7 @@ export interface View {
   lastHit?: LastHit
   lastThrow?: { flick: Flick; input: ThrowInput }
   result?: Result
-  /** Whose best throw plays, over the daily screens. */
+  /** Whose best throw plays, over the other screens. */
   watching?: Champion
 }
 
@@ -188,25 +190,47 @@ export class Game {
     return { day, number: numberOf(day), left: saved?.day === day ? triesLeft(saved) : TRIES }
   }
 
-  /** Puts the player on the public list, or under another name. Sending is up to the interface. */
-  joinBoard(name: string) {
-    this.changeDaily({ name: cleanName(name), sent: 0 })
+  /** What this device has for the running list. Null before it took part. */
+  entry(kind: ListKind): ListEntry | null {
+    if (kind === 'week') return this.week()
+    // A try can end just after midnight. Its screen stays with the day it belongs to.
+    if (this.view.daily) return this.view.daily
+    const saved = loadDaily()
+    return saved?.day === listOf('day', this.now()) ? saved : null
   }
 
-  leaveBoard() {
-    this.changeDaily({ name: null, sent: 0 })
+  private week = () => weekFor(listOf('week', this.now()), loadWeekly())
+
+  /** Puts the player on a public list, or under another name. Sending is up to the interface. */
+  joinBoard(kind: ListKind, name: string) {
+    this.changeEntry(this.entry(kind)?.day, { name: cleanName(name), sent: 0 })
+  }
+
+  leaveBoard(kind: ListKind) {
+    this.changeEntry(this.entry(kind)?.day, { name: null, sent: 0 })
   }
 
   /** The server has this score now. */
   markSent(day: string, score: number) {
-    if (this.daily?.day === day) this.changeDaily({ sent: score })
+    this.changeEntry(day, { sent: score })
   }
 
-  private changeDaily(change: Partial<DailyRecord>) {
-    const saved = loadDaily()
-    if (!this.view.daily || !saved || saved.day !== this.view.daily.day) return
-    saveDaily({ ...saved, ...change })
-    this.update({ daily: { ...this.view.daily, ...change } })
+  /** The server lets this device on the list of the week. Its clock decides which week that is. */
+  enterWeek(handout: WeekHandout): ListEntry {
+    this.ahead = handout.now - Date.now()
+    const record = enterWeek(loadWeekly() ?? this.week(), handout)
+    saveWeekly(record)
+    this.update({})
+    return record
+  }
+
+  /** Only while that list is still the one on this device: another tab can have gone on. */
+  private changeEntry(day: string | undefined, change: Partial<Pick<ListEntry, 'name' | 'sent'>>) {
+    const [daily, weekly] = [loadDaily(), loadWeekly()]
+    if (weekly && weekly.day === day) saveWeekly({ ...weekly, ...change })
+    if (daily && daily.day === day) saveDaily({ ...daily, ...change })
+    const shown = this.view.daily
+    this.update(shown && shown.day === day ? { daily: { ...shown, ...change } } : {})
   }
 
   /** False when the day is over or the tries are used up, also in another tab. */
@@ -254,7 +278,7 @@ export class Game {
   watch(champion: Champion): boolean {
     const challenge = champion.best ? decodeChallenge(champion.best) : null
     const record = challenge && toRecord(challenge)
-    if (!this.view.daily || this.screen === 'play' || !record || !landsHere(record)) return false
+    if (this.screen === 'play' || !record || !landsHere(record)) return false
     this.endWatching()
     this.guestReplay = new Replay(record)
     this.accumulator = 0
@@ -457,6 +481,7 @@ export class Game {
     this.bestThrow = findBestThrow(round.throws)
     this.ownReplay = this.bestThrow && new Replay(this.bestThrow)
     const improved = this.finishDaily()
+    this.finishWeekly()
     this.screen = 'result'
     this.pace = 1
     this.update({
@@ -494,6 +519,13 @@ export class Game {
     const after = finishTry(record, score, marksOf(throws), encodeThrows(logOf(this.round).throws))
     this.saveTry(after)
     return record.best !== null && after !== record
+  }
+
+  /** A friend's round can be practised, and the one of the day has a list of its own. */
+  private finishWeekly() {
+    if (this.daily || this.challenge) return
+    const { score, seed } = this.round
+    saveWeekly(finishRound(this.week(), { score, seed, throws: encodeThrows(logOf(this.round).throws) }))
   }
 
   private freshView(): View {

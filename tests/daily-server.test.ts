@@ -152,6 +152,6 @@ it('cleans up with the first score of a day: all after a week, the best ten afte
   expect(count('SELECT day, max(score) FROM scores GROUP BY day')).toMatchObject({ '2026-12-29': 1100 })
   expect(count('SELECT day, min(score) FROM scores GROUP BY day')).toMatchObject({ '2026-12-29': 200 })
   expect(Object.keys(count('SELECT day, count(*) FROM steps GROUP BY day'))).toEqual(['2026-12-30', '2027-01-05'])
-  await cleanUp(server.database, '2027-01-05')
+  await cleanUp(server.database, '2027-01-05', 'w2027-01-04')
   expect(count('SELECT day, count(*) FROM scores GROUP BY day')).toMatchObject({ '2026-12-20': 10 })
 })

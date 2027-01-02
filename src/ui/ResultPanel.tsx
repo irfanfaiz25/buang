@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { Challenge } from '../game/challenge'
+import { mustSend } from '../game/daily'
 import type { Result, Rival } from '../game/game'
+import type { BoardState } from '../online/useBoard'
 import { Action } from './Action'
 import { BUTTER, LILAC } from './colors'
 import { icons } from './icons'
@@ -13,6 +15,9 @@ import { formatNumber, strings } from './strings'
 interface Props {
   result: Result
   rival?: Rival
+  /** The list of the week, which takes normal rounds. */
+  week: BoardState
+  onBoard: () => void
   onAgain: () => void
   onFreePlay: () => void
   /** Opens today's challenge. */
@@ -24,7 +29,7 @@ interface Props {
 }
 
 /** After a normal round, or one against a friend. */
-export function ResultPanel({ result, rival, onAgain, onFreePlay, onDaily, createChallenge, onVideo, videoProblem }: Props) {
+export function ResultPanel({ result, rival, week, onBoard, onAgain, onFreePlay, onDaily, createChallenge, onVideo, videoProblem }: Props) {
   const { score, hits, throws, replayed, newBest, best, bestStreak, outcome } = result
   const [asking, setAsking] = useState(false)
   const friend = rival?.name || strings.friend
@@ -75,6 +80,7 @@ export function ResultPanel({ result, rival, onAgain, onFreePlay, onDaily, creat
           <button className="primary" onClick={onAgain}>
             {strings.again}
           </button>
+          <WeekButton week={week} score={score} onClick={onBoard} />
           <div className="acts">
             {score > 0 && !asking && (
               <Action icon={icons.share} text={strings.challengeShort} label={strings.challenge} onClick={() => setAsking(true)} />
@@ -92,5 +98,19 @@ export function ResultPanel({ result, rival, onAgain, onFreePlay, onDaily, creat
         </Sticker>
       )}
     </Prizes>
+  )
+}
+
+/** Opens the list of the week, and says how the player stands there. */
+function WeekButton({ week: { entry, place, busy, trouble }, score, onClick }: { week: BoardState; score: number; onClick: () => void }) {
+  const text = strings.board
+  const isBest = score > 0 && entry?.best === score
+  const joined = entry !== null && entry.name !== null
+  const sending = joined && busy && mustSend(entry)
+  const label = !joined && isBest ? text.joinWeek : sending ? text.sending : trouble === 'waiting' ? text.unsent : place ? text.placeWeek(text.rank(place)) : text.open
+  return (
+    <button className={!joined && isBest ? 'inviting' : undefined} onClick={onClick}>
+      {label}
+    </button>
   )
 }
