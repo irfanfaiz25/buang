@@ -138,7 +138,7 @@ function useShare(daily: DailyView, better?: number) {
       return undefined
     })
     const result = await shareText(message, file)
-    if (result === 'shared' || result === 'copied') count('shares')
+    if (result === 'shared' || result === 'copied') count('daily_shares')
     setSent(result)
     // Where nothing can be sent from here, the picture can be saved.
     setPicture(file && (result === 'copied' || result === 'manual') ? { name: file.name, url: URL.createObjectURL(file) } : undefined)

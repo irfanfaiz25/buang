@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { count } from '../boot/stats'
 import { standing, type Standing } from '../game/board'
 import type { DailyView, Game, Result, View } from '../game/game'
 import { idOf } from '../online/daily-client'
@@ -56,6 +57,10 @@ export function DailyScreen({ game, daily, result, onFreePlay, onVideo, videoPro
   const [face, setFace] = useState<'pouch' | 'result'>(result ? 'result' : 'pouch')
   const online = useBoard(game, daily, board)
   const { left, best } = daily
+  const openBoard = () => {
+    count('board_opened')
+    setBoard(true)
+  }
   const hasResult = !!result || best !== null
 
   if (board) return <BoardPanel game={game} daily={daily} online={online} onBack={() => setBoard(false)} />
@@ -64,7 +69,7 @@ export function DailyScreen({ game, daily, result, onFreePlay, onVideo, videoPro
       <Pouch
         game={game}
         daily={daily}
-        onBoard={() => setBoard(true)}
+        onBoard={openBoard}
         onResult={hasResult ? () => setFace('result') : undefined}
         onFreePlay={onFreePlay}
       />
@@ -79,7 +84,7 @@ export function DailyScreen({ game, daily, result, onFreePlay, onVideo, videoPro
       online={online}
       place={place}
       onAgain={() => setFace('pouch')}
-      onBoard={() => setBoard(true)}
+      onBoard={openBoard}
       onFreePlay={onFreePlay}
       onVideo={onVideo && (() => onVideo(rankOf(place, result, best)))}
       videoProblem={videoProblem}

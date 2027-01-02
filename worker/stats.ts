@@ -21,15 +21,33 @@ export const COUNTERS = {
   played: 1,
   /** Rounds played to the end. */
   rounds: 100,
-  /** Challenges sent. */
+  /** Challenges sent to a friend. */
   shares: 50,
+  /** Opened through the link of a shared daily result. */
+  daily_invited: 1,
+  /** Devices that started their first try of the day. */
+  daily_players: 1,
+  /** Those that also played the day before. */
+  daily_again: 1,
+  /** Those on their seventh day in a row, or a later one. */
+  daily_week: 1,
+  /** Tries started, up to three per device and day. */
+  daily_tries: 3,
+  /** Chose a name for the public list. */
+  board_joined: 1,
+  /** Looked at the public list. */
+  board_opened: 1,
+  /** Daily results shared, with or without the picture. */
+  daily_shares: 50,
+  /** Videos shared or saved. */
+  videos: 50,
 } as const
 
 export type Counter = keyof typeof COUNTERS
 export type Counts = Partial<Record<Counter, number>>
 
 const NAMES = Object.keys(COUNTERS) as Counter[]
-const MAX_BODY = 300
+const MAX_BODY = 500
 
 /** Anyone can send anything here. Returns null for what the game itself would never send. */
 export function readCounts(body: string): Counts | null {

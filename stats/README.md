@@ -9,13 +9,15 @@ Needs the Wrangler login that `npm run deploy` uses. Numbers appear when a playe
 
 ## What is stored
 
-One row per day (Jakarta time) with totals: visits, people who came back, opened challenges, loaded games and how long that took, failed loads, devices without 3D, people who played, finished rounds and sent challenges. No cookie, id, name, score, address or device. Two visits cannot be told apart or linked.
+One row per day (Jakarta time) with totals: visits, people who came back, opened challenges, loaded games and how long that took, failed loads, devices without 3D, people who played, finished rounds and sent challenges. Since 2 January 2027 also the daily challenge, its list, and shared results and videos. No cookie, id, name, score, address or device. Two visits cannot be told apart or linked.
+
+Most numbers count visits, and somebody can visit twice a day. `daily_players`, `daily_again` and `daily_week` count devices instead: the device remembers its own tries and days in a row, and adds one when the first try of the day starts. So `daily_again / daily_players` is the share that came back from the day before. Every counter is explained in `worker/stats.ts`.
 
 Not counted: `npm run dev`, addresses with `?debug`, and automated browsers.
 
 ## How it works
 
-- `src/boot/stats.ts` counts during the visit and sends one small report at the end, not one per event.
+- `src/boot/stats.ts` counts during the visit and sends one small report at the end, not one per event. `src/online/play-counts.ts` decides what counts while playing.
 - `worker/index.ts` checks the report and adds it to the day's row in the D1 database `buang-stats`. The rest of the site is static files that never run this script.
 - `worker/stats.ts` holds the list of counters, used by both.
 
