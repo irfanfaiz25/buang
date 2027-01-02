@@ -1,4 +1,4 @@
-import { dayOf } from '../../worker/stats'
+import { isDay, untilNextList } from './lists'
 import type { ThrowRecord } from './round'
 
 /** Tries per day. The best one counts. */
@@ -38,7 +38,7 @@ export const daysBetween = (from: string, to: string) => Math.round((Date.parse(
 export const numberOf = (day: string) => Math.max(1, daysBetween(FIRST_DAY, day) + 1)
 
 /** Milliseconds until the next round, at midnight in Jakarta. */
-export const untilNextRound = (now: number) => Date.parse(dayOf(now)) + DAY_MS - (now + 7 * 3_600_000)
+export const untilNextRound = (now: number) => untilNextList('day', now)
 
 /** Continues the day, or starts a new one. The days in a row survive only from the day before. */
 export function recordFor(round: DailyRound, saved: DailyRecord | null): DailyRecord {
@@ -69,12 +69,14 @@ export const marksOf = (throws: readonly Pick<ThrowRecord, 'score' | 'seen'>[]) 
 
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
 const isText = (value: unknown, pattern: RegExp): value is string => typeof value === 'string' && pattern.test(value)
-export const isDay = (value: unknown): value is string => isText(value, /^\d{4}-\d\d-\d\d$/) && !Number.isNaN(Date.parse(value))
+
+/** What newSeed gives. */
+export const isSeed = (value: unknown): value is number => isCount(value) && value < 2 ** 32
 
 /** Null for anything that is not a round, from the server or from storage. */
 export function readRound(value: unknown): DailyRound | null {
   const { day, number, seed, token } = (value ?? {}) as Partial<DailyRound>
-  const valid = isDay(day) && isCount(number) && isCount(seed) && seed < 2 ** 32 && isText(token, /^[\w.-]{1,200}$/)
+  const valid = isDay(day) && isCount(number) && isSeed(seed) && isText(token, /^[\w.-]{1,200}$/)
   return valid ? { day, number, seed, token } : null
 }
 

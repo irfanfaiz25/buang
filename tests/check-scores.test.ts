@@ -61,20 +61,20 @@ it('finds the throw of the champion to watch, and nothing else of the round', as
   const real = await honest()
   const token = await server.player()
   await server.send(token, { name: 'Jujur', ...real })
-  expect(await server.board()).toMatchObject({ leader: null, yesterday: null })
+  expect(await server.board()).toMatchObject({ leader: null, previous: null })
   await checkScores(ask)
-  const { leader, yesterday } = await server.board()
+  const { leader, previous } = await server.board()
   expect(leader).toEqual({ name: 'Jujur', score: real.score, best: expect.any(String) })
-  expect(yesterday).toBeNull()
+  expect(previous).toBeNull()
   const challenge = decodeChallenge(leader!.best!)!
   expect(challenge).toMatchObject({ name: '', score: real.score })
   expect(landsHere(toRecord(challenge)!)).toBe(true)
 
   // The list takes late scores for ten minutes, so there is no champion yet.
   vi.setSystemTime(at('2027-01-06T00:09:00'))
-  expect(await server.board()).toMatchObject({ leader: null, yesterday: null })
+  expect(await server.board()).toMatchObject({ leader: null, previous: null })
   vi.setSystemTime(at('2027-01-06T00:11:00'))
-  expect(await server.board()).toMatchObject({ leader: null, yesterday: leader })
+  expect(await server.board()).toMatchObject({ leader: null, previous: leader })
 }, 60_000)
 
 it('names no champion before the first score was checked', async () => {

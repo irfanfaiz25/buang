@@ -1,5 +1,6 @@
-/** The list of one day, as the server sends it. */
+/** One public list, as the server sends it. */
 export interface Board {
+  /** Its name, see lists.ts. */
   day: string
   players: number
   /** Best first. */
@@ -8,8 +9,8 @@ export interface Board {
   steps: [step: number, players: number][]
   /** The first of the list, once that score was checked. */
   leader: Champion | null
-  /** Who won the day before. Null until that list is final and its first score was checked. */
-  yesterday: Champion | null
+  /** Who won the list before this one. Null until that is final and its first score was checked. */
+  previous: Champion | null
 }
 
 export interface Champion {
@@ -20,7 +21,7 @@ export interface Champion {
 }
 
 export interface BoardEntry {
-  /** Random, and different every day. */
+  /** Random, and different on every list. */
   id: string
   name: string
   score: number

@@ -25,7 +25,7 @@ describe('the panel', () => {
   it('shows a day', async () => {
     await add('Ani', 500)
     expect(await view()).toMatchObject({
-      day: '2027-01-05', days: ['2027-01-05', '2027-01-04'], listOpen: true, words: [], checkedAt: null,
+      day: '2027-01-05', days: ['2027-01-05', '2027-01-04', 'w2027-01-04', 'w2026-12-28'], listOpen: true, words: [], checkedAt: null,
       waiting: 1, received: 1, limit: 6000, players: 1, shown: [{ name: 'Ani', score: 500, checked: 0, hidden: 0 }], removed: [],
     })
     expect(await view('2027-01-04')).toMatchObject({ players: 0, received: 0, shown: [] })

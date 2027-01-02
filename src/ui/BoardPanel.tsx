@@ -53,7 +53,7 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
             {(trouble === 'offline' || trouble === 'waiting') && <button onClick={retry}>{text.retry[trouble]}</button>}
           </div>
         )}
-        {board?.yesterday && <Yesterday champion={board.yesterday} onWatch={watch} />}
+        {board?.previous && <Yesterday champion={board.previous} onWatch={watch} />}
         {unwatchable && (
           <p className="pill" role="alert">
             {text.notWatchable}

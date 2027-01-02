@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import type { Board } from '../src/game/board'
 import { CHALLENGE_VERSION } from '../src/game/challenge-link'
-import type { DailyHandout } from '../src/game/daily-messages'
+import type { DailyHandout, WeekHandout } from '../src/game/daily-messages'
 import { encodeThrows } from '../src/game/log-code'
 import type { AdminEnv } from '../worker/admin/api'
 import type { DailyEnv } from '../worker/daily/api'
@@ -39,5 +39,16 @@ export function createServer() {
     return token
   }
   const board = async (day = '') => (await ask(`/api/daily/board${day && `?day=${day}`}`)).body as Board
-  return { ask, getRound, send, player, board, env, state, sqlite, database }
+  /** The same for the list of the week, where the player says which round it was. */
+  const week = {
+    player: async () => ((await ask('/api/weekly')).body as WeekHandout).token,
+    send: (token: string, report: object = {}, { method = 'PUT', origin = HOST } = {}) =>
+      ask('/api/weekly/score', {
+        method,
+        headers: { origin, authorization: `Bearer ${token}` },
+        body: method === 'PUT' ? JSON.stringify({ version: CHALLENGE_VERSION, name: 'Ani', score: 500, throws, seed: 7, ...report }) : undefined,
+      }),
+    board: async (week = '') => (await ask(`/api/weekly/board${week && `?week=${week}`}`)).body as Board,
+  }
+  return { ask, getRound, send, player, board, week, env, state, sqlite, database }
 }

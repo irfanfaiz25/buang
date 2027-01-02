@@ -1,7 +1,8 @@
 import { toBase32 } from '../../src/game/base32'
-import { isDay, numberOf, type DailyRound } from '../../src/game/daily'
+import { numberOf, type DailyRound } from '../../src/game/daily'
+import { isList } from '../../src/game/lists'
 
-/** Who sent something, and since when they have the round. */
+/** Who sent something, for which list, and since when they have this ticket. */
 export interface Ticket {
   day: string
   id: string
@@ -23,19 +24,23 @@ const signature = async (secret: string, ticket: string) => toBase32((await sign
 
 export const seedOf = async (secret: string, day: string) => new DataView((await sign(secret, `seed:${day}`)).buffer).getUint32(0)
 
-/** Today's round with a new ticket. Needs no database, so it also works when that is used up. */
-export async function handOut(secret: string, day: string, now: number): Promise<DailyRound> {
-  const seed = await seedOf(secret, day)
+/** A new player on this list. Needs no database, so it also works when that is used up. */
+export async function newToken(secret: string, day: string, now: number): Promise<string> {
   const id = toBase32(crypto.getRandomValues(new Uint8Array(ID_BYTES)))
   const ticket = `${day}.${id}.${Math.floor(now / 1000)}`
-  return { day, number: numberOf(day), seed, token: `${ticket}.${await signature(secret, ticket)}` }
+  return `${ticket}.${await signature(secret, ticket)}`
+}
+
+/** The round of the day with a new token. */
+export async function handOut(secret: string, day: string, now: number): Promise<DailyRound> {
+  return { day, number: numberOf(day), seed: await seedOf(secret, day), token: await newToken(secret, day, now) }
 }
 
 /** Null for a token that this server did not make. */
 export async function readTicket(secret: string, token: string): Promise<Ticket | null> {
   if (token.length > 100) return null
   const [day, id, issued, signed, ...rest] = token.split('.')
-  if (!isDay(day) || !id || !issued || !signed || rest.length > 0) return null
+  if (!isList(day) || !id || !issued || !signed || rest.length > 0) return null
   const expected = await signature(secret, `${day}.${id}.${issued}`)
   return isSame(signed, expected) ? { day, id, issued: Number(issued) } : null
 }

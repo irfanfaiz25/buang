@@ -14,10 +14,13 @@ const PROBLEMS: Record<AdminError | 'offline', string> = {
   offline: 'Server tidak bisa dihubungi. Cek internetmu, atau buka ulang halaman ini untuk masuk lagi.',
 }
 
+/** In the order of AdminView.days. */
+const LISTS = ['Hari ini', 'Kemarin', 'Minggu ini', 'Minggu lalu']
+
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const notice = byId('notice')
 const number = new Intl.NumberFormat('id-ID')
-const clock = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'short', hour: '2-digit', minute: '2-digit' })
 const date = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })
 
 /** Text always goes in as text: names come from strangers. */
@@ -70,7 +73,7 @@ function draw(now: AdminView) {
   drawState(now)
   byId('days').replaceChildren(
     ...now.days.map((day, i) => {
-      const choice = button(i === 0 ? 'Hari ini' : 'Kemarin', date.format(Date.parse(day)), () => void load(day))
+      const choice = button(LISTS[i], `${LISTS[i]}, ${day.startsWith('w') ? 'mulai ' : ''}${date.format(Date.parse(day.replace('w', '')))}`, () => void load(day))
       choice.setAttribute('aria-pressed', String(day === now.day))
       return choice
     }),
@@ -93,7 +96,7 @@ function drawState({ now, checkedAt, waiting, received, limit, players, listOpen
     ['Pemeriksa terakhir jalan', checkedAt === null ? 'Belum pernah' : ago(now - checkedAt), late],
     ['Belum dicek', number.format(waiting), false],
     ['Pemain', number.format(players), false],
-    ['Skor diterima', `${number.format(received)} dari ${number.format(limit)}`, received > limit * 0.8],
+    ['Skor diterima sehari', `${number.format(received)} dari ${number.format(limit)}`, received > limit * 0.8],
   ]
   byId('state').replaceChildren(
     ...facts.map(([label, value, attention]) => {
