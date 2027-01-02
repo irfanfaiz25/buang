@@ -1,0 +1,18 @@
+@font-face { font-family: Display; src: url('../../assets/display.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: Jakarta; src: url('../../assets/jakarta.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+
+/* The colours of the logo, for the game and the admin panel. colors.ts has the same ones for pictures drawn by code. */
+:root {
+  --ink: #24211c;
+  --cream: #fffdf8;
+  --red: #c8402f;
+  --butter: #ffd873;
+  --display: Display, ui-rounded, system-ui, sans-serif;
+  --text: Jakarta, system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --slap: cubic-bezier(0.3, 1.6, 0.5, 1);
+  /* One percent of the width and height a screen uses. On wide windows it stays as wide as a large phone. */
+  --w: min(1vw, 4.3px);
+  --h: 1vh;
+}
+@supports (height: 1dvh) { :root { --h: 1dvh; } }

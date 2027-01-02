@@ -21,6 +21,7 @@ export const strings = {
   hint: 'Tahan untuk meremas, sentil ke atas untuk melempar',
   preparing: 'Menata kamar…',
   slow: 'Internetmu sedang lambat. Sebentar ya, unduhannya tetap jalan.',
+  stuck: 'Kok lama ya. Tunggu sebentar lagi, atau coba muat ulang.',
   failed: 'Game gagal dibuka. Cek internetmu lalu coba lagi, atau buka di Chrome atau Safari.',
   score: 'Skor',
   seconds: 'Detik',

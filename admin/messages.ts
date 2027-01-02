@@ -1,3 +1,5 @@
+import type { Counter } from '../worker/stats'
+
 /** What the admin panel and the server tell each other. */
 export interface AdminView {
   now: number
@@ -21,6 +23,21 @@ export interface AdminView {
   removed: AdminScore[]
 }
 
+/** One day of anonymous totals, see worker/stats.ts. */
+export type StatsDay = { day: string; reports: number } & Record<Counter, number>
+
+export interface StatsView {
+  now: number
+  today: string
+  /** Oldest first. Days without a visit are missing. */
+  days: StatsDay[]
+  /** Reports counted per day. After that many the numbers stand still. */
+  limit: number
+}
+
+/** Days that the statistics go back, with today. */
+export const STATS_DAYS = 30
+
 export interface AdminScore {
   id: string
   name: string
@@ -39,6 +56,6 @@ export type AdminAction =
   | { do: 'list'; open: boolean }
 
 /** signin: not signed in, or not through Cloudflare Access */
-export type AdminError = 'signin' | 'origin' | 'method' | 'invalid' | 'word' | 'busy' | 'unavailable'
+export type AdminError = 'signin' | 'origin' | 'missing' | 'method' | 'invalid' | 'word' | 'busy' | 'unavailable'
 
 export const MAX_WORDS = 200

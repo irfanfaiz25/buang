@@ -48,7 +48,7 @@ export const COUNTERS = {
 export type Counter = keyof typeof COUNTERS
 export type Counts = Partial<Record<Counter, number>>
 
-const NAMES = Object.keys(COUNTERS) as Counter[]
+export const NAMES = Object.keys(COUNTERS) as Counter[]
 const MAX_BODY = 500
 
 /** Anyone can send anything here. Returns null for what the game itself would never send. */

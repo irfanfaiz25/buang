@@ -16,10 +16,11 @@ export const throws = encodeThrows([{ tick: 0, speed: 4, yaw: 0, spin: 0, squeez
 /** The whole server with its database in memory. Needs a fake clock. */
 export function createServer() {
   const { database, sqlite } = fakeD1('daily/schema.sql')
+  const stats = fakeD1('stats/schema.sql')
   const state = { allowed: true }
   const after: Promise<unknown>[] = []
   const limit = { limit: async () => ({ success: state.allowed }) }
-  const env = { DB: database, LIMIT: limit, DAILY_DB: database, DAILY_LIMIT: limit, DAILY_SECRET: 'a secret' as string | undefined, CHECK_KEY: 'a key' as string | undefined } as StatsEnv & DailyEnv & AdminEnv
+  const env = { DB: stats.database, LIMIT: limit, DAILY_DB: database, DAILY_LIMIT: limit, DAILY_SECRET: 'a secret' as string | undefined, CHECK_KEY: 'a key' as string | undefined } as StatsEnv & DailyEnv & AdminEnv
   const ask = async (path: string, init: RequestInit = {}) => {
     const answer = await worker.fetch(new Request(HOST + path, init), env, { waitUntil: (work) => void after.push(work) })
     await Promise.all(after)
@@ -50,5 +51,5 @@ export function createServer() {
       }),
     board: async (week = '') => (await ask(`/api/weekly/board${week && `?week=${week}`}`)).body as Board,
   }
-  return { ask, getRound, send, player, board, week, env, state, sqlite, database }
+  return { ask, getRound, send, player, board, week, env, state, sqlite, database, stats: stats.sqlite }
 }

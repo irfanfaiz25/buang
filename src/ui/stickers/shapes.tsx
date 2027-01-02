@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BLUE, CREAM, INK, LIGHT_BLUE, RED } from '../colors'
+import { MEDAL } from './medal'
 
 interface CutProps {
   /** Left, top, width and height of the picture. */
@@ -23,13 +24,6 @@ function Cut({ box: [x, y, w, h], shape, children }: CutProps) {
     </svg>
   )
 }
-
-const WAVES = 14
-const MEDAL = `M${Array.from({ length: 144 }, (_, i) => {
-  const angle = (i * Math.PI) / 72
-  const r = 47 + 3 * Math.cos(WAVES * angle)
-  return `${(50 + r * Math.cos(angle)).toFixed(1)} ${(50 + r * Math.sin(angle)).toFixed(1)}`
-}).join('L')}Z`
 
 export const Medal = ({ color }: { color: string }) => (
   <Cut box={[0, 0, 100, 100]} shape={<path d={MEDAL} />}>
