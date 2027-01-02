@@ -60,9 +60,10 @@ For the admin panel, signed in through Cloudflare Access:
 | Request | Answer |
 |---|---|
 | `GET /admin/api?day=2027-01-31` | Everything the panel shows of one list, see `admin/messages.ts` |
+| `GET /admin/api/stats` | The anonymous totals of the last 30 days, for the tab "Statistik". See [stats/README.md](../stats/README.md) |
 | `POST /admin/api?day=…` with `{ do: "hide" \| "show", id }`, `{ do: "words", words }` or `{ do: "list", open }` | The same, after the change |
 
-Its errors are `signin` (401), `origin` (403), `method` (405), `invalid` (400), `word` (422), `busy` (429) and `unavailable` (503).
+Its errors are `signin` (401), `origin` (403), `missing` (404), `method` (405), `invalid` (400), `word` (422), `busy` (429) and `unavailable` (503).
 
 ## Checking scores
 
@@ -88,13 +89,19 @@ Everybody can watch the best throw of the leader and of the champion of the list
 
 ## Admin panel
 
-`admin/` is a page of its own that players never download. It shows when the checker last ran, and lets the owner hide and restore players, block words and close the list.
+`admin/` is a page of its own that players never download, in the look of the game. It has two tabs:
+
+- **Papan Skor** (`admin/board.ts`): when the checker last ran, and everything the owner can do: hide and restore players, block words and close the lists. Most of it can be taken back for a few seconds.
+- **Statistik** (`admin/statistics.ts`): the numbers of `stats/`, today beside yesterday, per day, and how far visitors get. `admin/numbers.ts` works them out.
+
+A red card on top says when something needs the owner: the checker stopped, a list is almost full, or many visits fail to load. Nothing is shown there otherwise.
+
 
 - It shows four lists: today, yesterday, this week and last week.
 - A hidden player stays hidden on that list, also with another name. Someone who clears their browser is a new player.
 - A blocked word counts anywhere in a name, and hides names that are already on the list.
 - Players can see a change up to a minute later, because every data centre keeps its own copy of the list.
-- The page holds no data. Its address `/admin/api` checks the signature of Cloudflare Access itself (`worker/admin/sign-in.ts`), because the game can also be reached at addresses that Access does not protect.
+- The page holds no data. Its addresses under `/admin/api` check the signature of Cloudflare Access itself (`worker/admin/sign-in.ts`), because the game can also be reached at addresses that Access does not protect.
 
 ## How it works
 
@@ -132,6 +139,6 @@ To change anything here, ask the owner first.
 
 `npm run deploy` publishes the game and the server together. Afterwards `/admin/` in a private window must ask who you are.
 
-GitHub stops the checker after 60 days without a change in the repository. The panel then shows the last run in red. Start it again under Actions.
+GitHub stops the checker after 60 days without a change in the repository. The panel then shows a red card. Start it again under Actions.
 
 Raising `CHALLENGE_VERSION` also changes how the running day plays. Publish such a change shortly after midnight.

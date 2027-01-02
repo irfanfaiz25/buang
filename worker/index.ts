@@ -9,7 +9,7 @@ export default {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/stats') return answerStats(request, env)
     if (/^\/api\/(daily|weekly)(\/|$)/.test(pathname)) return answerLists(request, env, context)
-    if (pathname === '/admin/api') return answerAdmin(request, env, context)
+    if (/^\/admin\/api(\/|$)/.test(pathname)) return answerAdmin(request, env, context)
     return new Response(null, { status: 404 })
   },
 }

@@ -20,6 +20,7 @@ Not counted: `npm run dev`, addresses with `?debug`, and automated browsers.
 - `src/boot/stats.ts` counts during the visit and sends one small report at the end, not one per event. `src/online/play-counts.ts` decides what counts while playing.
 - `worker/index.ts` checks the report and adds it to the day's row in the D1 database `buang-stats`. The rest of the site is static files that never run this script.
 - `worker/stats.ts` holds the list of counters, used by both.
+- The owner sees the numbers in the admin panel, tab "Statistik", or with `npm run stats`. The panel adds up `board_joined` and `weekly_joined`, and everything that is shared. Those can happen more than once in a visit, so it shows no percentage for them.
 
 The totals are an indication, not proof: anyone can send a made-up report, within the limits in `worker/stats.ts` and `wrangler.jsonc`.
 

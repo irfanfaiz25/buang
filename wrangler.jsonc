@@ -6,7 +6,7 @@
   "assets": {
     "directory": "./dist",
     // Only these paths run the script. Without the 404 page, every wrong address would run it too.
-    "run_worker_first": ["/api/*", "/admin/api"],
+    "run_worker_first": ["/api/*", "/admin/api", "/admin/api/*"],
     "not_found_handling": "404-page"
   },
   // Used by this game only. See stats/README.md and daily/README.md.
