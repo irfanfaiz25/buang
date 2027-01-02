@@ -23,6 +23,15 @@ export const listOf = (kind: ListKind, now: number) => (kind === 'week' ? WEEK +
 /** The one that ended when this one began. */
 export const listBefore = (list: string) => (isWeek(list) ? WEEK + daysBefore(list.slice(1), 7) : daysBefore(list, 1))
 
+/** A round that began before midnight still counts for the list of that time, if it arrives this soon after (ms). */
+const GRACE = 10 * 60_000
+
+/** That list still takes scores. */
+export function isOpen(list: string, now: number): boolean {
+  const kind = isWeek(list) ? 'week' : 'day'
+  return list === listOf(kind, now) || list === listOf(kind, now - GRACE)
+}
+
 /** Milliseconds until the next list of this kind begins. */
 export const untilNextList = (kind: ListKind, now: number) =>
   Date.parse(listOf(kind, now).replace(WEEK, '')) + (kind === 'week' ? 7 : 1) * DAY_MS - (now + 7 * 3_600_000)

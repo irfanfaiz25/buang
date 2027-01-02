@@ -11,9 +11,6 @@ export function countsBetween(before: Seen, now: Seen): Counter[] {
     if (now.daily) counts.push(...triesOf(now.daily))
   }
   if (now.screen === 'result' && before.screen !== 'result') counts.push('rounds')
-  if (before.daily && now.daily && before.daily.day === now.daily.day && before.daily.name === null && now.daily.name !== null) {
-    counts.push('board_joined')
-  }
   return counts
 }
 

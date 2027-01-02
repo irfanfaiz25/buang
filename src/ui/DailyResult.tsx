@@ -26,7 +26,6 @@ interface Props {
   /** Of the try that just ended. Without it, this shows the best one of today. */
   result?: Result
   online: BoardState
-  place?: Standing
   onAgain: () => void
   onBoard: () => void
   onFreePlay: () => void
@@ -34,8 +33,9 @@ interface Props {
   videoProblem?: string
 }
 
-export function DailyResult({ game, daily, result, online, place, onAgain, onBoard, onFreePlay, onVideo, videoProblem }: Props) {
+export function DailyResult({ game, daily, result, online, onAgain, onBoard, onFreePlay, onVideo, videoProblem }: Props) {
   const { best, left, marks, streak } = daily
+  const { place } = online
   const score = result?.score ?? best ?? 0
   const share = useShare(daily, place?.better)
   const canShare = !!best
@@ -52,7 +52,7 @@ export function DailyResult({ game, daily, result, online, place, onAgain, onBoa
       tapes={tapes}
       dock={
         <>
-          {canShare && <Joining game={game} daily={daily} online={online} />}
+          {canShare && <Joining daily={daily} online={online} />}
           {share.note}
           {videoProblem && <p role="alert">{videoProblem}</p>}
           {left > 0 ? (
@@ -103,9 +103,9 @@ function Rank({ place, players }: { place: Standing; players: number }) {
 }
 
 /** The way onto the public list, and after that only what goes wrong: the place itself is a sticker. */
-function Joining({ game, daily, online: { busy, trouble, nameRefused, retry } }: { game: Game; daily: DailyView; online: BoardState }) {
+function Joining({ daily, online: { busy, trouble, nameRefused, retry, join } }: { daily: DailyView; online: BoardState }) {
   if (daily.name === null) {
-    return <NameForm label={strings.board.joinAs} button={strings.board.join} refused={nameRefused} onName={(name) => game.joinBoard(name)} />
+    return <NameForm label={strings.board.joinAs} button={strings.board.join} refused={nameRefused} onName={join} />
   }
   return (
     <div className="status" role="status">

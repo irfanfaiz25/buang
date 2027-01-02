@@ -1,7 +1,6 @@
 import { TOP, type Board, type BoardEntry, type Champion } from '../../src/game/board'
-import { daysBefore, isWeek, listBefore } from '../../src/game/lists'
+import { daysBefore, isOpen, isWeek, listBefore } from '../../src/game/lists'
 import type { Database } from '../cloudflare'
-import { isOpen } from './open'
 
 /**
  * After this many scores in a day no list takes more, and the rest of the free allowance stays

@@ -27,7 +27,7 @@ it('counts a device once a day, and whether it returned', () => {
   expect(start({ used: 2, streak: 9 })).toEqual(['played', 'daily_tries'])
 })
 
-it('counts rounds and joining the list when they happen, not while they last', () => {
+it('counts rounds when they happen, not while they last', () => {
   const normal = { screen: 'play', phase: 'ready' } as const
   const playing = { screen: 'play', phase: 'playing' } as const
   const done = { screen: 'result', phase: 'done' } as const
@@ -35,10 +35,6 @@ it('counts rounds and joining the list when they happen, not while they last', (
   expect(countsBetween(playing, playing)).toEqual([])
   expect(countsBetween(playing, done)).toEqual(['rounds'])
   expect(countsBetween(done, done)).toEqual([])
-  const named = (name: string | null, day = '2027-01-05') => ({ ...done, daily: { day, name } as DailyView })
-  expect(countsBetween(named(null), named('Ani'))).toEqual(['board_joined'])
-  expect(countsBetween(named('Ani'), named('Budi'))).toEqual([])
-  expect(countsBetween(named(null, '2027-01-04'), named('Ani'))).toEqual([])
 })
 
 it('starts a day at midnight in Jakarta', () => {

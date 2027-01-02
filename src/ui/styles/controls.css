@@ -12,6 +12,7 @@
 }
 .dock > button { margin-bottom: 5px; }
 .dock > button.primary { min-height: 62px; font-size: 22px; }
+.dock > button.inviting { background: var(--butter); }
 .dock button.primary { background: var(--red); color: var(--cream); }
 :is(.dock > button, .card button, .card a):active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
 

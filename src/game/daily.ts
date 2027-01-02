@@ -18,20 +18,30 @@ export interface DailyRound {
   token: string
 }
 
-/** What this device remembers of the last day it opened. */
-export interface DailyRecord extends DailyRound {
-  /** Tries started. Leaving halfway does not give one back. */
-  used: number
-  /** The best finished try: its score, how each throw went, and the throws themselves (see log-code.ts). */
+/** What this device has for one public list, of a day or a week. */
+export interface ListEntry {
+  /** The name of the list, see lists.ts. */
+  day: string
+  /** Proof for the server of who this is. Empty until the device took part. */
+  token: string
+  /** The best round: its score, seed and throws (see log-code.ts). */
   best: number | null
-  marks: string
+  seed: number
   throws: string
-  /** Days in a row, this one included once a try was started. */
-  streak: number
-  /** The name on the public list. Null until the player chooses to be on it. */
+  /** The name on the list. Null until the player chooses to be on it. */
   name: string | null
   /** The score the server has under that name, 0 for none. */
   sent: number
+}
+
+/** What this device remembers of the last day it opened. */
+export interface DailyRecord extends DailyRound, ListEntry {
+  /** Tries started. Leaving halfway does not give one back. */
+  used: number
+  /** How each throw of the best try went. */
+  marks: string
+  /** Days in a row, this one included once a try was started. */
+  streak: number
 }
 
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)
@@ -61,14 +71,14 @@ export const finishTry = (record: DailyRecord, score: number, marks: string, thr
   record.best === null || score > record.best ? { ...record, best: score, marks, throws } : record
 
 /** The player is on the list, or wants to be, and the server does not have the best score yet. */
-export const mustSend = ({ name, best, sent }: Pick<DailyRecord, 'name' | 'best' | 'sent'>) => name !== null && (best ?? 0) > sent
+export const mustSend = ({ name, best, sent }: Pick<ListEntry, 'name' | 'best' | 'sent'>) => name !== null && (best ?? 0) > sent
 
 /** One letter per throw: o went in, x missed, s was seen by the ibu kos. Says nothing about the round itself. */
 export const marksOf = (throws: readonly Pick<ThrowRecord, 'score' | 'seen'>[]) =>
   throws.map(({ score, seen }) => (score ? 'o' : seen ? 's' : 'x')).join('')
 
-const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
-const isText = (value: unknown, pattern: RegExp): value is string => typeof value === 'string' && pattern.test(value)
+export const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
+export const isText = (value: unknown, pattern: RegExp): value is string => typeof value === 'string' && pattern.test(value)
 
 /** What newSeed gives. */
 export const isSeed = (value: unknown): value is number => isCount(value) && value < 2 ** 32

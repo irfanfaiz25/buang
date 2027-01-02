@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { standing, type BoardEntry, type Champion } from '../game/board'
-import type { DailyView, Game } from '../game/game'
-import { idOf } from '../online/daily-client'
+import type { BoardEntry, Champion } from '../game/board'
+import type { Game } from '../game/game'
+import type { ListKind } from '../game/lists'
+import { idOf } from '../online/server'
 import type { BoardState } from '../online/useBoard'
+import type { Boards } from '../online/useBoards'
 import { Action } from './Action'
 import { BUTTER, LILAC, RED } from './colors'
 import { icons } from './icons'
@@ -13,34 +15,50 @@ import { formatNumber, strings } from './strings'
 
 const text = strings.board
 const MEDALS = [RED, BUTTER, LILAC]
+const KINDS: ListKind[] = ['day', 'week']
 
 interface Props {
   game: Game
-  daily: DailyView
-  online: BoardState
-  onBack: () => void
+  boards: Boards
+  kind: ListKind
 }
 
-/** The best of today stuck on the room: three medals, and strips for the others. */
-export function BoardPanel({ game, daily, online, onBack }: Props) {
-  const { board, busy, trouble, nameRefused, retry, remove } = online
-  const { number, name, best, token } = daily
+/** A public list stuck on the room: three medals, and strips for the others. */
+export function BoardPanel({ game, boards, kind }: Props) {
+  return (
+    <section className="screen board" aria-labelledby="board-title">
+      <h1 id="board-title" className="out">
+        {text.title}
+      </h1>
+      <div className="tabs">
+        {KINDS.map((each) => (
+          <button key={each} aria-pressed={each === kind} onClick={() => boards.show(each)}>
+            {text.tabs[each]}
+          </button>
+        ))}
+      </div>
+      {/* Nothing typed or said about one list belongs to the other. */}
+      <List key={kind} game={game} kind={kind} online={boards[kind]} onBack={boards.close} />
+    </section>
+  )
+}
+
+function List({ game, kind, online, onBack }: { game: Game; kind: ListKind; online: BoardState; onBack: () => void }) {
+  const { entry, board, place, busy, trouble, nameRefused, retry, join, remove } = online
   const [renaming, setRenaming] = useState(false)
   const [removal, setRemoval] = useState<boolean>()
   const [unwatchable, setUnwatchable] = useState(false)
   const watch = (champion: Champion) => setUnwatchable(!game.watch(champion))
-  const id = idOf(token)
+  const { name, best } = entry ?? { name: null, best: null }
   const joined = name !== null && !!best
-  const place = board && joined ? standing(board, id, best) : undefined
-  const isOwn = (entry: BoardEntry) => joined && entry.id === id
+  const id = idOf(entry?.token ?? '')
+  const isOwn = (other: BoardEntry) => joined && other.id === id
   const top = board?.top ?? []
 
   return (
-    <section className="screen board" aria-labelledby="board-title">
-      <h1 id="board-title" className="out">
-        {text.title(number)}
-      </h1>
+    <>
       <div className="scroll">
+        <p className="pill">{kind === 'week' ? text.about.week : text.about.day(game.today().number)}</p>
         {!board && busy && (
           <p className="pill" role="status">
             {text.loading}
@@ -53,7 +71,7 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
             {(trouble === 'offline' || trouble === 'waiting') && <button onClick={retry}>{text.retry[trouble]}</button>}
           </div>
         )}
-        {board?.previous && <Yesterday champion={board.previous} onWatch={watch} />}
+        {board?.previous && <Previous champion={board.previous} title={text.champion[kind]} onWatch={watch} />}
         {unwatchable && (
           <p className="pill" role="alert">
             {text.notWatchable}
@@ -85,7 +103,7 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
             ))}
           </ol>
         )}
-        {(top.length > MEDALS.length || (place && !place.exact && !trouble)) && (
+        {(top.length > MEDALS.length || (place && !place.exact)) && (
           <ol className="strips" start={MEDALS.length + 1}>
             {top.slice(MEDALS.length).map((entry, i) => (
               <li key={entry.id} className={isOwn(entry) ? 'own' : ''} aria-current={isOwn(entry) || undefined}>
@@ -98,7 +116,7 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
                 <span>{formatNumber(entry.score)}</span>
               </li>
             ))}
-            {place && !place.exact && !trouble && (
+            {place && !place.exact && (
               <li className="own" aria-current>
                 <b>{text.rank(place)}</b>
                 <span>
@@ -110,7 +128,7 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
             )}
           </ol>
         )}
-        {board && <p className="pill">{board.players > 0 ? text.players(board.players) : text.empty}</p>}
+        {board && <p className="pill">{board.players > 0 ? text.players(board.players, kind) : text.empty}</p>}
       </div>
       <div className="dock">
         {removal !== undefined && (
@@ -127,7 +145,7 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
             onName={(next) => {
               setRenaming(false)
               setRemoval(undefined)
-              game.joinBoard(next)
+              join(next)
             }}
           />
         )}
@@ -139,17 +157,17 @@ export function BoardPanel({ game, daily, online, onBack }: Props) {
           </div>
         )}
       </div>
-    </section>
+    </>
   )
 }
 
-function Yesterday({ champion, onWatch }: { champion: Champion; onWatch: (champion: Champion) => void }) {
+function Previous({ champion, title, onWatch }: { champion: Champion; title: string; onWatch: (champion: Champion) => void }) {
   return (
-    <div className="yesterday">
+    <div className="previous">
       {icons.crown}
       <p>
         <small>
-          {text.champion}, {formatNumber(champion.score)}
+          {title}, {formatNumber(champion.score)}
         </small>
         <strong>{champion.name}</strong>
       </p>

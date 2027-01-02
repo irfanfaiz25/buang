@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Board } from '../game/board'
-import { mustSend } from '../game/daily'
-import type { DailyView, Game } from '../game/game'
-import { DailyProblem, getBoard, removeScore, sendScore } from './daily-client'
+import { count } from '../boot/stats'
+import { standing, type Board, type Standing } from '../game/board'
+import { mustSend, type ListEntry } from '../game/daily'
+import type { Game } from '../game/game'
+import { listOf, type ListKind } from '../game/lists'
+import { ServerProblem, getBoard, getWeek, idOf, removeScore, sendScore } from './server'
 
 /**
  * offline: the list could not be fetched
@@ -12,12 +14,18 @@ import { DailyProblem, getBoard, removeScore, sendScore } from './daily-client'
 export type Trouble = 'offline' | 'waiting' | 'closed' | 'full' | 'off' | 'outdated' | 'refused'
 
 export interface BoardState {
+  /** What this device has for the list. Null before it took part. */
+  entry: ListEntry | null
   board?: Board
+  /** Of this player, when they are on the list. */
+  place?: Standing
   busy: boolean
   trouble?: Trouble
   /** The server did not allow the name. */
   nameRefused: boolean
   retry: () => void
+  /** Goes on the list, or changes the name there. */
+  join: (name: string) => void
   /** Resolves to false when it did not work. */
   remove: () => Promise<boolean>
 }
@@ -25,11 +33,11 @@ export interface BoardState {
 const FINAL: readonly string[] = ['closed', 'full', 'off', 'outdated']
 
 /**
- * Keeps the player's best score on the list once they chose to be there, and fetches the list for
- * them or when it is open. Others cost the server nothing.
+ * One public list, while it is wanted: sends the player's best score once they chose to be there,
+ * and fetches the list otherwise. Unwanted, it costs the server nothing.
  */
-export function useBoard(game: Game, daily: DailyView, open: boolean): BoardState {
-  const [board, setBoard] = useState<Board>()
+export function useBoard(game: Game, kind: ListKind, wanted: boolean): BoardState {
+  const [latest, setBoard] = useState<Board>()
   const [busy, setBusy] = useState(false)
   const [trouble, setTrouble] = useState<Trouble>()
   const [nameRefused, setNameRefused] = useState(false)
@@ -38,29 +46,32 @@ export function useBoard(game: Game, daily: DailyView, open: boolean): BoardStat
   /** The list just came with another answer. */
   const fresh = useRef(false)
 
-  const { day, token, name, best, throws } = daily
-  const due = mustSend(daily)
-  const wanted = open || name !== null
+  const entry = game.entry(kind)
+  const day = entry?.day ?? listOf(kind, game.now())
+  const name = entry?.name ?? null
+  const best = entry?.best ?? null
+  const board = latest?.day === day ? latest : undefined
+
   // Only what makes a new request necessary. A score that was just sent does not.
   useEffect(() => {
     if (fresh.current || !wanted) {
       fresh.current = false
       return
     }
+    const due = entry !== null && mustSend(entry)
     let left = false
     const work = async () => {
       setBusy(true)
       setTrouble(undefined)
       try {
-        const next = due ? await sendScore({ ...daily }) : await getBoard(day)
-        // Also when this screen is gone: the server has it.
-        if (due) game.markSent(day, best ?? 0)
-        if (!left) setBoard(next)
+        const next = due ? await send(game, entry) : await getBoard(day)
+        // Once its score is sent, a screen may not want the list any more. Its answer still tells the place.
+        if (due || !left) setBoard(next)
       } catch (error) {
-        const reason = error instanceof DailyProblem ? error.reason : 'offline'
+        const reason = error instanceof ServerProblem ? error.reason : 'offline'
         if (due && reason === 'name') {
           setNameRefused(true)
-          return game.leaveBoard()
+          return game.leaveBoard(kind)
         }
         if (left) return
         if (FINAL.includes(reason)) setTrouble(reason as Trouble)
@@ -76,25 +87,41 @@ export function useBoard(game: Game, daily: DailyView, open: boolean): BoardStat
       left = true
       setBusy(false)
     }
-  }, [game, day, token, name, best, throws, wanted, tries])
+  }, [game, kind, day, name, best, wanted, tries])
 
   useEffect(() => {
-    if (trouble !== 'waiting' && trouble !== 'offline') return
+    if (!wanted || (trouble !== 'waiting' && trouble !== 'offline')) return
     window.addEventListener('online', retry)
     return () => window.removeEventListener('online', retry)
-  }, [trouble, retry])
+  }, [wanted, trouble, retry])
 
-  const remove = useCallback(async () => {
+  const join = (next: string) => {
+    if (name === null) count(kind === 'week' ? 'weekly_joined' : 'board_joined')
+    game.joinBoard(kind, next)
+  }
+
+  const remove = async () => {
+    if (!entry) return false
     try {
-      const next = await removeScore(token)
+      const next = await removeScore(entry)
       fresh.current = true
-      game.leaveBoard()
+      game.leaveBoard(kind)
       setBoard(next)
       return true
     } catch {
       return false
     }
-  }, [game, token])
+  }
 
-  return { board, busy, trouble, nameRefused, retry, remove }
+  const place = entry && board && !trouble && name !== null && best ? standing(board, idOf(entry.token), best) : undefined
+  return { entry, board, place, busy, trouble, nameRefused, retry, join, remove }
+}
+
+async function send(game: Game, entry: ListEntry): Promise<Board> {
+  // The list of the week knows a device only once it joins.
+  const due = entry.token ? entry : game.enterWeek(await getWeek())
+  const board = await sendScore(due)
+  // Also when this screen is gone: the server has it.
+  game.markSent(due.day, due.best ?? 0)
+  return board
 }
